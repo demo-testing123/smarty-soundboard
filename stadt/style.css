@@ -406,6 +406,9 @@ button:disabled { opacity: .45; cursor: default; }
  * Darstellung – nur im Regie-Bereich, die Klasse gab es dort vorher nicht). Große, kontrastreiche Elemente; Zustände
  * nie nur über Farbe (Rahmen, Haken, Symbol). */
 .regie button.sicher { background: #f6d6cc; border-color: #c97a64; }
+.regie .wahlreihe button.aktiv { background: var(--gold); border-color: var(--gold-dunkel); font-weight: 800; cursor: default; }
+.regie .wahlreihe { align-items: center; }
+.regie .wahlreihe select { font: inherit; font-weight: 700; min-height: 4.2cqh; border-radius: .9cqh; border: 1px solid #b8d1ce; padding: 0 .6cqh; }
 body.entdecker .hero { padding: 1.3cqh 2.4cqh; }
 body.entdecker .hero .kicker { display: none; }
 body.entdecker .hero h1 { font-size: 5.4cqh; line-height: 1.05; letter-spacing: -.03em; margin: .2cqh 0; }

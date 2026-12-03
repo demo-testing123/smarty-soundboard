@@ -713,24 +713,33 @@ function regieZeichnen() {
   ].flat(2).filter((x) => x != null));
 }
 
-// Regie: Darstellung wählen (Standard ist Voreinstellung). Erst der zweite Klick schaltet um – kein versehentlicher Wechsel.
+// Regie: Darstellung wählen (Standard ist Voreinstellung). Erst der zweite Klick („Bestätigen: …“) schaltet um – kein
+// versehentlicher Wechsel. Die aktive Darstellung ist deutlich markiert (✓); im Entdeckermodus führt ein Knopf zur Mission
+// Technik, weil nur sie vereinfacht ist (sonst ändert sich auf der Leinwand sichtbar nichts).
+const TECHNIK = MISSIONEN.findIndex((x) => x.id === 'technik');
 function regieDarstellung() {
-  const knopf = (mm) => h('button', {
-    type: 'button', 'aria-pressed': String(modus === mm), class: modusBereit === mm ? 'sicher' : null,
-    onclick: () => {
-      if (modus === mm) return;
-      if (modusBereit !== mm) {
-        modusBereit = mm; regieZeichnen();
-        clearTimeout(regieDarstellung.t); regieDarstellung.t = setTimeout(() => { modusBereit = null; if (!$('#regie').hidden) regieZeichnen(); }, 3500);
-        return;
-      }
-      clearTimeout(regieDarstellung.t); modusSetzen(mm);
-    },
-  }, modusBereit === mm ? 'Wirklich umschalten?' : MODI[mm]);
-  return [h('h3', {}, 'Darstellung'), h('div', { class: 'reihe' }, knopf('standard'), knopf('entdecker')),
-    h('p', { class: 'stand' }, modus === 'entdecker'
-      ? 'Entdecker (Pilot): vereinfacht nur in Mission Technik – die anderen Missionen erscheinen wie im Standard. Umschalten ändert nur die Darstellung.'
-      : 'Standard ist die Voreinstellung. Umschalten ändert nur die Darstellung – Beschlüsse, Programm und Stadt bleiben erhalten.')];
+  const knopf = (mm) => {
+    const aktiv = modus === mm, bereit = modusBereit === mm;
+    return h('button', {
+      type: 'button', 'aria-pressed': String(aktiv), class: aktiv ? 'aktiv' : bereit ? 'sicher' : null,
+      onclick: () => {
+        if (modus === mm) return;
+        if (modusBereit !== mm) {
+          modusBereit = mm; regieZeichnen();
+          clearTimeout(regieDarstellung.t); regieDarstellung.t = setTimeout(() => { modusBereit = null; if (!$('#regie').hidden) regieZeichnen(); }, 8000);
+          return;
+        }
+        clearTimeout(regieDarstellung.t); modusSetzen(mm);
+      },
+    }, aktiv ? `✓ ${MODI[mm]}` : bereit ? `Bestätigen: ${MODI[mm]}` : MODI[mm]);
+  };
+  const zurTechnik = modus === 'entdecker' && pos.mission !== TECHNIK
+    ? h('button', { type: 'button', onclick: () => gehe(TECHNIK, 0) }, 'Mission Technik ansehen →') : null;
+  return [h('h3', {}, 'Darstellung'), h('div', { class: 'reihe wahlreihe' }, knopf('standard'), knopf('entdecker'), zurTechnik),
+    h('p', { class: 'stand' }, h('b', {}, `Aktiv: ${MODI[modus]}. `), modusBereit ? 'Zum Umschalten noch einmal klicken („Bestätigen“). ' : '',
+      modus === 'entdecker'
+        ? 'Vereinfacht ist nur Mission Technik (Pilot) – die anderen Missionen erscheinen wie im Standard.'
+        : 'Standard ist die Voreinstellung. Umschalten ändert nur die Darstellung – Beschlüsse, Programm und Stadt bleiben erhalten.')];
 }
 
 /* ---------- Minecraft-Bauauftrag ---------- */

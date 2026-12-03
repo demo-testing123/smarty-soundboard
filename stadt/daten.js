@@ -185,7 +185,8 @@ export const MISSIONEN = [
           regie: ['Drei Schritte: 1 Erkennen (Lichtsensor des Calliope) → 2 Entscheiden (Programm) → 3 Leuchten (Laterne).',
             'Programm Baustein für Baustein: „＋ WENN“, „＋ dunkel“, „＋ DANN“, „＋ SONST“ (oder Enter). Danach sind Sonne, Wolke und Nacht frei.',
             'Prozentwerte, Schwelle, Regler und „Sensor abdecken“ sind ausgeblendet – die Programmlogik ist dieselbe wie im Standard.',
-            '„＋ Zeitblock“ (oder Taste B) zeigt die verbesserte Regel „Erst wenn es länger dunkel bleibt“. Ein Punkt je Sekunde – gemeinsam mitzählen.'],
+            '„＋ Zeitblock“ (oder Taste B) zeigt die verbesserte Regel „Erst wenn es länger dunkel bleibt“. Ein Punkt je Sekunde – gemeinsam mitzählen.',
+            'Die Wolke bleibt im Entdeckermodus 5 Sekunden (oben einstellbar: 2, 5 oder 10 s) – lang genug zum Mitzählen. Danach scheint die Sonne wieder, die Punkte springen auf null. Im Standard bleibt sie 2 Sekunden.'],
         },
       },
       {

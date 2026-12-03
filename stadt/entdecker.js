@@ -18,6 +18,21 @@ export function modusSpeichern(m, schluessel = MODUS_SCHLUESSEL) {
   try { localStorage.setItem(schluessel, m === 'entdecker' ? 'entdecker' : 'standard'); return true; } catch { return false; }
 }
 
+// Calliope-Labor im Entdeckermodus: Dauer der Wolke (Verdunkelung), einstellbar in der Regie, Voreinstellung 5 s – damit die
+// Kinder mitzählen können. Der Standardmodus behält seine 2 s (labor.cfg.wolkeMs bleibt unverändert, siehe wolkeEntdecker).
+export const WOLKE_WAHL = [2, 5, 10];
+let wolkeSek = 5;
+export const entdeckerWolke = () => wolkeSek;
+export function setzeEntdeckerWolke(s) { if (WOLKE_WAHL.includes(Number(s))) wolkeSek = Number(s); return wolkeSek; }
+// Dieselbe Labor-Logik (labor.wolke: startet hell, Zähler, pünktliches Ende), nur für diesen einen Aufruf mit der
+// Entdecker-Dauer. wolke() liest die Dauer nur beim Start; danach gilt sofort wieder der Wert des Standards.
+function wolkeEntdecker(labor, t) {
+  const vorher = labor.cfg.wolkeMs;
+  labor.cfg.wolkeMs = wolkeSek * 1000;
+  try { labor.wolke(t); } finally { labor.cfg.wolkeMs = vorher; }
+}
+export const WARTEN_SCHNELL = [5, 10, 15, 20];
+
 // Köpfe der 16 Laternen an der Hauptstraße – dieselben Stellen wie BAUTEN.laternen im Stadtmodell (Lampe auf Höhe S + 4).
 // Ein Abnahmetest prüft, dass an jeder dieser Stellen im Modell wirklich eine Lampe steht.
 export const LATERNEN_KOEPFE = [];
@@ -188,14 +203,20 @@ export function entdeckerTeil({ s, ed, panel, seite, Z, vorschau, nacht, energie
 
 /** Zusätzliche Regie-Hinweise im Entdeckermodus (nur im Regie-Bereich, nie auf der Leinwand). */
 export function entdeckerRegie({ s, ed, labor, uhr, neu }) {
-  const out = [h('h3', {}, 'Entdeckermodus – für die Moderation'), h('ul', {}, ...(ed.regie || []).map((x) => h('li', {}, x)))];
-  if (s.optionen) out.push(h('p', { class: 'stand' }, 'Vor- und Nachteile (mündlich):'), h('ul', {}, ...s.optionen.map((o) => h('li', {}, `${o.b} ${o.titel}: + ${o.pro} · − ${o.contra}`))));
-  if (s.fussnote) out.push(h('p', { class: 'stand' }, `Hinweis (im Entdeckermodus nicht auf der Leinwand): ${s.fussnote}`));
+  const out = [];
   if (s.art === 'labor') {
+    // Zeiten zuerst und mit einem Klick erreichbar: Dauer der Wolke und Wartezeit der Laterne – unabhängig voneinander
+    const wahl = (n, aktiv, fn, text) => h('button', { type: 'button', 'aria-pressed': String(aktiv), class: aktiv ? 'aktiv' : null, onclick: fn }, text);
     const sel = h('select', { 'aria-label': 'Wartezeit in Sekunden' }, ...Array.from({ length: labor.cfg.max - labor.cfg.min + 1 }, (_, i) => labor.cfg.min + i).map((n) => h('option', { value: n, selected: n === labor.sekunden || null }, String(n))));
     sel.addEventListener('change', () => { labor.setSekunden(sel.value, uhr()); neu(); });
-    out.push(h('div', { class: 'reihe' }, 'Wartezeit im Zeitblock:', sel, 'Sekunden = Anzahl der Punkte (Standard 10)'));
+    out.push(h('h3', {}, 'Calliope-Labor: Zeiten'),
+      h('div', { class: 'reihe wahlreihe' }, h('b', {}, 'Wolke dunkel:'), ...WOLKE_WAHL.map((n) => wahl(n, n === wolkeSek, () => { setzeEntdeckerWolke(n); neu(); }, `${n} s`))),
+      h('div', { class: 'reihe wahlreihe' }, h('b', {}, 'Wartezeit der Laterne:'), ...WARTEN_SCHNELL.map((n) => wahl(n, n === labor.sekunden, () => { labor.setSekunden(n, uhr()); neu(); }, `${n} s`)), 'oder', sel, 's'),
+      h('p', { class: 'stand' }, `Wolke ${wolkeSek} s, Wartezeit ${labor.sekunden} s = ${labor.sekunden} Punkte. Eine Wolke, die kürzer ist als die Wartezeit, lässt das Licht im Versuch B aus.`));
   }
+  out.push(h('h3', {}, 'Entdeckermodus – für die Moderation'), h('ul', {}, ...(ed.regie || []).map((x) => h('li', {}, x))));
+  if (s.optionen) out.push(h('p', { class: 'stand' }, 'Vor- und Nachteile (mündlich):'), h('ul', {}, ...s.optionen.map((o) => h('li', {}, `${o.b} ${o.titel}: + ${o.pro} · − ${o.contra}`))));
+  if (s.fussnote) out.push(h('p', { class: 'stand' }, `Hinweis (im Entdeckermodus nicht auf der Leinwand): ${s.fussnote}`));
   return out;
 }
 
@@ -228,7 +249,7 @@ export function entdeckerLabor(labor, { uhr = () => performance.now(), geaendert
   // Testknöpfe (erst frei, wenn das Programm fertig ist)
   const knopf = (name, text, fn) => h('button', { type: 'button', class: 'labor-knopf ed-test', onclick: () => { fn(jetzt()); aktualisieren(jetzt()); } }, h('span', { class: 'zeichen', html: ikon(name) }), h('span', {}, text));
   const kSonne = knopf('sonne', 'Sonne', (t) => labor.sonne(t));
-  const kWolke = knopf('wolke', 'Wolke', (t) => labor.wolke(t));        // kurze Wolke: zwei Sekunden dunkel
+  const kWolke = knopf('wolke', 'Wolke', (t) => wolkeEntdecker(labor, t));   // Wolke: so lange dunkel wie in der Regie eingestellt (Std. 5 s)
   const kNacht = knopf('nacht', 'Nacht', (t) => labor.dunkelheit(t));   // anhaltende Dunkelheit
   const kZurueck = h('button', { type: 'button', class: 'labor-knopf leise ed-zurueck', title: 'Test zurücksetzen', 'aria-label': 'Test zurücksetzen', onclick: () => { labor.testZurueck(jetzt()); aktualisieren(jetzt()); } }, h('span', { class: 'zeichen' }, '↺'));
   const gesperrt = h('div', { class: 'labor-gesperrt' }, 'Zuerst bauen wir das Programm.');
