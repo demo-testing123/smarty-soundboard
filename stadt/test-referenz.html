@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Referenz der Standardansicht aufnehmen</title>
+<style>body { font: 14px system-ui, sans-serif; margin: 16px; } iframe { width: 1280px; height: 720px; border: 1px solid #ccc; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+<p><b>Nur auf dem gesicherten Stand verwenden</b> (Markierung <code>vor-entdeckermodus-2026-12-03</code>). Nimmt die Prüfsummen der Standardansicht auf,
+  gegen die test.html vergleicht. Mit <code>?voll</code> statt Prüfsummen die ganzen Texte (zum Vergleichen bei einer Abweichung).</p>
+<pre id="aus">läuft …</pre>
+<iframe id="app" title="Stadt-Konfigurator im Testmodus"></iframe>
+<script type="module">
+import { standardAnsicht } from './test-standardansicht.js';
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+const fr = document.getElementById('app');
+fr.src = 'index.html?test';
+for (let k = 0; k < 200 && !(fr.contentWindow && fr.contentWindow.__stadtOk); k++) await warte(100);
+const erg = await standardAnsicht(fr.contentWindow, warte, { voll: new URLSearchParams(location.search).has('voll') });
+window.__referenz = erg;
+document.getElementById('aus').textContent = `${Object.keys(erg).length} Ansichten\n` + JSON.stringify(erg, null, 1);
+</script>
+</body>
+</html>
