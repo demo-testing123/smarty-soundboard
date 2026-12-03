@@ -412,6 +412,7 @@ button:disabled { opacity: .45; cursor: default; }
 body.entdecker .hero { padding: 1.3cqh 2.4cqh; }
 body.entdecker .hero .kicker { display: none; }
 body.entdecker .hero h1 { font-size: 5.4cqh; line-height: 1.05; letter-spacing: -.03em; margin: .2cqh 0; }
+body.entdecker .hero.loesung h1 { text-transform: none; letter-spacing: -.03em; }   /* Lösung: gleiche Schreibweise wie alle Entdecker-Fragen (gemischt, nicht in Großbuchstaben) */
 body.entdecker .hero .intro { font-size: 2.8cqh; }
 body.entdecker .marken { display: none; }           /* Beschluss zeigen die Bildkarten mit Haken */
 body.entdecker .tafel { font-size: 2.6cqh; padding: .6cqh 1.4cqh; border: .25cqh solid #1d3f47; }
@@ -504,3 +505,54 @@ body.entdecker .ed-steuerung .ed-zurueck { flex: .35 1 0; font-size: 3.6cqh; }
 body.entdecker .ed-licht { display: flex; align-items: center; justify-content: center; gap: 1cqh; }
 body.entdecker .ed-licht .ed-ikon svg { width: 5.6cqh; height: 5.6cqh; }
 body.entdecker .ed-licht b { font-size: 3.8cqh; }
+
+/* ---------- Phase 3: Natur, Mobilität, Wohnen, Kurze Wege, Bildung (Freigabe vom 03.12.2026) – Baukasten ---------- */
+body.entdecker .ed-ikon.gross svg { width: 8cqh; height: 8cqh; }
+body.entdecker .ed-symbole { display: flex; justify-content: center; flex-wrap: wrap; gap: 2.4cqh; }
+body.entdecker .ed-symbol { display: grid; justify-items: center; gap: .4cqh; min-width: 14cqh; padding: 1cqh 1.6cqh; background: #fff; border: .3cqh solid #b8d1ce; border-radius: 1.6cqh; box-shadow: 0 .3cqh 0 #c5d6d3; }
+body.entdecker .ed-symbol .ed-ikon svg { width: 9cqh; height: 9cqh; }
+body.entdecker .ed-symbol b { font-size: 2.6cqh; }
+body.entdecker .ed-wahl.foto { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+body.entdecker .ed-karte.foto { gap: .6cqh; padding: 1cqh 1.2cqh 1.1cqh; }
+body.entdecker .ed-karte.foto .ed-bild { position: relative; height: 18cqh; border-radius: 1cqh; overflow: hidden; background: #e9f0e7; }
+body.entdecker .ed-karte.foto .bild { position: absolute; inset: 0; }
+body.entdecker .ed-karte.foto .bild img { width: 100%; height: 100%; object-fit: contain; display: block; transform: scale(1.15); }   /* vorhandene Vorschaubilder: leeren Rand abschneiden */
+body.entdecker .ed-karte.foto .bild svg { width: 100%; height: 100%; }
+body.entdecker .ed-karte.foto .ed-titelzeile .ed-ikon svg { width: 5cqh; height: 5cqh; }
+body.entdecker .ed-karte.foto .ed-kartentitel { font-size: 3.1cqh; }
+body.entdecker .ed-karte.foto .ed-haken { top: 1.8cqh; right: 2cqh; bottom: auto; }   /* Haken oben rechts im Bild, damit er lange Titel nicht überdeckt */
+body.entdecker .ed-balken { position: relative; display: flex; align-items: center; gap: 1cqh; width: 100%; height: 3.2cqh; }
+body.entdecker .ed-balken i { display: block; height: 100%; border-radius: .8cqh; background: #205460; border: .25cqh solid #183f48; }
+body.entdecker .ed-balken b { font-size: 2.4cqh; white-space: nowrap; }
+body.entdecker .ed-fragen { display: flex; align-items: center; justify-content: center; gap: 1.6cqh; }
+body.entdecker .ed-frageknopf { display: grid; place-items: center; width: 8cqh; height: 8cqh; padding: .6cqh; border-radius: 50%; border: .35cqh solid #9fb6b3; background: #fff; box-shadow: 0 .3cqh 0 #c5d6d3; }
+body.entdecker .ed-frageknopf .ed-ikon svg { width: 6cqh; height: 6cqh; }
+body.entdecker .ed-frage { display: inline-flex; align-items: center; gap: 1.4cqh; padding: .8cqh 2.4cqh .8cqh 1.2cqh; border-radius: 99px; background: #fff3d6; border: .35cqh solid var(--gold-dunkel); }
+body.entdecker .ed-frage .ed-ikon svg { width: 6.4cqh; height: 6.4cqh; }
+body.entdecker .ed-frage b { font-size: 3.4cqh; }
+body.entdecker .ed-reihe { gap: 1.6cqh; flex-wrap: wrap; align-items: center; }
+body.entdecker .ed-tn.gross { min-width: 32cqh; }
+body.entdecker .ed-tn.laeuft { background: #e6f1fb; border-color: #2f7fd0; }
+body.entdecker .ed-link { font: 700 2.2cqh DM, sans-serif; min-height: 6cqh; padding: .6cqh 2cqh; border-radius: 1.2cqh; border: .3cqh solid #b8d1ce; background: #eef6f5; color: var(--ink); }
+body.entdecker .ed-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6cqh; }
+body.entdecker .ed-kachel { position: relative; display: flex; justify-content: center; align-items: center; gap: 1.6cqh; min-height: 14cqh; border-radius: 1.6cqh; border: .35cqh solid #b8d1ce; background: #fff; box-shadow: 0 .3cqh 0 #c5d6d3; }
+body.entdecker .ed-kachel .ed-ikon svg { width: 10cqh; height: 10cqh; }
+body.entdecker .ed-kachel.ok { border-color: #137b79; background: #e8f5f2; }
+body.entdecker .ed-kachelzeichen { position: absolute; right: 1.2cqh; top: 1.2cqh; width: 5cqh; height: 5cqh; border-radius: 50%; display: grid; place-items: center; font-size: 3cqh; font-weight: 900; background: #e6ecec; color: var(--muted); }
+body.entdecker .ed-kachel.ok .ed-kachelzeichen { background: var(--gold); color: #193e47; }
+body.entdecker .ed-wegbalken { display: grid; gap: 1cqh; max-width: 120cqh; margin: 0 auto; width: 100%; }
+body.entdecker .ed-wegzeile { display: grid; grid-template-columns: 5.6cqh 6cqh minmax(0, 1fr); align-items: center; gap: 1.4cqh; }
+body.entdecker .ed-wegzeile .buchstabe { width: 5.6cqh; height: 5.6cqh; border-radius: 50%; display: grid; place-items: center; background: var(--farbe); color: #fff; font: 500 3.2cqh Plex, monospace; border: .3cqh solid #fff; box-shadow: 0 0 0 .25cqh #183f48; }
+body.entdecker .ed-wegzeile .ed-ikon svg { width: 6cqh; height: 6cqh; }
+body.entdecker .ed-wegzeile .ed-balken { height: 4.2cqh; }
+body.entdecker .ed-wegzeile .ed-balken i { background: var(--farbe); }     /* gleiche Farbe wie der Weg in der Stadt */
+body.entdecker .tafel.ed-tafelikon { display: flex; align-items: center; gap: .5cqh; }
+body.entdecker .tafel.ed-tafelikon .b { width: 4.4cqh; height: 4.4cqh; margin: 0; border-radius: 50%; font-size: 2.8cqh; }
+/* Regenwasser-Grafik: Tropfen fallen, Wasser erscheint, die Zisterne füllt sich (nur bei Regen) */
+body.entdecker .ed-regentropfen { animation: edTropfen .9s linear infinite; }
+@keyframes edTropfen { from { transform: translateY(-40px); opacity: .2; } 30% { opacity: 1; } to { transform: translateY(130px); opacity: .2; } }
+body.entdecker .ed-wasser { animation: edWasser 2.5s ease-out both; }
+@keyframes edWasser { from { opacity: 0; } to { opacity: 1; } }
+body.entdecker .ed-zisterne { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(.25); }
+body.entdecker .ed-zisterne.an { animation: edZisterne 7s ease-in-out forwards; }
+@keyframes edZisterne { from { transform: scaleY(.25); } to { transform: scaleY(.9); } }

@@ -32,8 +32,30 @@ const ablauf = {
   '5-3': async () => { A.gehe(2, 4); A.energieSetzen(2); },
   '5-4': async () => { A.gehe(2, 4); A.energieSetzen(3); },
 };
-await ablauf[nr]();
-await warte(3500);                                             // Kameraflug, Ladeanzeige der Batterie
+// Allgemein (Phase 3): foto=e1.3 (Mission.Szene) und z=Liste von Zuständen, z. B. z=regen:gruen:an · vorschau:B ·
+// uebernehmen:B · auswahl:A · loesung · wege:3 · frage:2 · nacht · zahlen · beschluss:parken:C · regie
+const allgemein = /^\d\.\d$/.test(nr);
+if (allgemein) {
+  const [m, sc] = nr.split('.').map(Number);
+  A.gehe(m, sc); await warte(200);
+  for (const z of (p.get('z') || '').split(',').filter(Boolean)) {
+    const [art, a1, a2] = z.split(':');
+    if (art === 'vorschau') A.vorschauSetzen(bereich(), a1);
+    if (art === 'uebernehmen') { A.vorschauSetzen(bereich(), a1); A.uebernehmen(bereich(), a1); }
+    if (art === 'auswahl') A.auswahlSetzen(a2 || 'zukunft', a1);
+    if (art === 'loesung') doc.querySelector('#panel .knopfreihe .haupt')?.click();
+    if (art === 'regen') { [...doc.querySelectorAll('#panel .ed-tn')].find((b) => (a1 === 'gruen' ? /Grün/ : /Stein/).test(b.textContent))?.click(); if (a2 === 'an') { await warte(50); [...doc.querySelectorAll('#panel .ed-tn')].find((b) => /Regen/.test(b.textContent))?.click(); } }
+    if (art === 'wege') for (let i = 0; i < Number(a1); i++) { [...doc.querySelectorAll('#panel .ed-tn')].find((b) => /Weg . zeigen/.test(b.textContent))?.click(); await warte(80); }
+    if (art === 'frage') for (let i = 0; i < Number(a1); i++) { doc.querySelector('.ed-frageknopf')?.click(); await warte(60); }
+    if (art === 'nacht') A.aktion('nacht');
+    if (art === 'zahlen') A.edZahlen(true);
+    if (art === 'beschluss') { A.vorschauSetzen(a1, a2); A.uebernehmen(a1, a2); }   // z. B. beschluss:parken:C (Ergebnis einer früheren Szene)
+    if (art === 'regie') A.aktion('regie');
+    await warte(120);
+  }
+} else await ablauf[nr]();
+function bereich() { return ({ '1.1': 'spielplatz', '2.2': 'laternen', '3.1': 'parken', '3.4': 'kreuzung', '4.1': 'wohnen', '4.2': 'aufstocken', '5.1': 'einkaufen', '6.1': 'bildung' })[nr]; }
+await warte(Number(p.get('w') || 3500));                       // Kameraflug, Ladeanzeige der Batterie (w = länger warten, z. B. Zisterne)
 const an = A.ansicht(); if (an.flug) { an.kam = { ...an.flug.nach, ziel: [...an.flug.nach.ziel] }; an.flug = null; an._kameraSetzen(); }
 await warte(400);
 document.title = 'fertig ' + foto;

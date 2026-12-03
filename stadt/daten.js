@@ -113,6 +113,10 @@ export const MISSIONEN = [
         text: 'Ein grauer Platz: viel Stein, wenig Schatten.',
         regie: ['Z1/Z2: Platz beschreiben, Kinder antworten lassen („kaum Platz für Tiere und Menschen“).', 'Danach: Bäume spenden Schatten · Pflanzen verdunsten Wasser · Vögel und Insekten brauchen Platz.'],
         smarty: [['N1 · 327 Computerspiele', '3']],
+        entdecker: {
+          titel: 'Was fällt euch auf?', symbolreihe: [['stein', 'Stein'], ['hitze', 'heiß'], ['keinBaum', 'kein Baum']],
+          regie: ['Grauer Platz: viel Stein, kaum Schatten, kein Baum – die Kinder beschreiben lassen.'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Natur · Szene 2 · Abstimmung', titel: 'Park oder Spielplatz?', kamera: 'platz', bereich: 'spielplatz', denkimpuls: true,
@@ -122,6 +126,10 @@ export const MISSIONEN = [
           { v: 'B', b: 'B', titel: 'Grüner Abenteuerpark', pro: 'Bäume, Schatten und Natur', contra: 'Kaum Spielgeräte' },
         ],
         regie: ['Handzeichen: „Wer ist für A? Wer für B?“', 'Klick auf eine Karte zeigt das Diskussionsbild auf dem Platz – nur Vorschau, es wird nichts gespeichert.', 'Optional die Mehrheit mit „Mehrheit A/B merken“ festhalten.', 'Z2: „Könnte man beide Ideen irgendwie verbinden?“ → weiter zur Lösung.'],
+        entdecker: {
+          titel: 'Spielplatz oder Park?', optionen: { A: { titel: 'Spielplatz', ikon: 'rutsche' }, B: { titel: 'Park', ikon: 'baum' } },
+          regie: ['Zwei Diskussionsbilder – gebaut wird keins davon (wie im Standard). Klick auf eine Karte zeigt das Bild auf dem Platz.'],
+        },
       },
       {
         art: 'loesung', kicker: 'Mission Natur · Die Lösung', titel: 'Die Lösung: Beides gemeinsam!', kamera: 'platz', bereich: 'spielplatz', variante: 'gruen',
@@ -129,6 +137,10 @@ export const MISSIONEN = [
         punkte: ['Kletterturm, Schaukel, Balancieren', 'Bäume und schattige Plätze', 'Wiese, wilde Ecke, Insektenhotel', 'Regenmulde, tiefer Spielbereich, Zisterne'],
         regie: ['Keine A/B-Siegervariante: bewusst beides verbunden.', '„In Stadt übernehmen“ baut den grünen Platz in unsere Stadt. In Minecraft kommt er erst mit dem Export im Finale (oder von Hand: SPIELPLATZ GRUEN).'],
         smarty: [['N2 · Aha-Moment', '4']],
+        entdecker: {
+          titel: 'Beides zusammen!', symbolreihe: [['klettern', 'Klettern'], ['baum', 'Bäume'], ['insekt', 'Tiere'], ['mulde', 'Regenmulde']],
+          regie: ['Ein grüner Abenteuerspielplatz: zum Spielen und für Tiere. „In Stadt übernehmen“ baut ihn wie im Standard.'],
+        },
       },
       {
         art: 'regen', kicker: 'Mission Natur · Szene 3', titel: 'Was passiert bei Starkregen?', kamera: 'regen', bereich: 'spielplatz',
@@ -137,12 +149,22 @@ export const MISSIONEN = [
         regie: ['Knöpfe „grau“ / „grün“ zeigen den Unterschied; Regen startet mit dem Knopf (Taste R).', 'Ausführlich: Natur-Simulation (eigene Seite).', 'Optional SMARTy-Bewässerungsrätsel – keine Messwerte als echte Sensordaten zeigen.'],
         smarty: [['N3 · Wetterwarnung – nach Z2s Frage, vor der Simulation', 'W'], ['N5 · Technikidee Bodenfeuchte', '<'], ['N4 · Regenwasser auffangen – vor dem Szenenabschluss', 'E']],
         link: { text: 'Natur-Simulation öffnen', href: '../natur/' },
+        entdecker: {
+          titel: 'Wohin fließt der Regen?',
+          regie: ['Erst „Stein“, dann „Regen“: Das Wasser läuft weg, Pfützen entstehen. Dann „Grün“: Das Wasser versickert, die Mulde sammelt, die Zisterne speichert.',
+            'Rechts die große Erklärgrafik (eingerahmt ist die Fläche, die gerade in der Stadt zu sehen ist). Keine Mengen. Die Natur-Simulation bleibt eine eigene Seite.'],
+        },
       },
       {
         art: 'bild', kicker: 'Mission Natur · Szene 4', titel: 'Die erste Mission ist geschafft!', kamera: 'platz', zeige: 'beschluss',
         text: 'Spielen, Schatten, Lebensraum – und Hilfe bei Regen.',
         tafeln: ['mulde', 'tief', 'zisterne'],
         regie: ['Übergang: „Aber ich sehe da noch ein Problem … unsere Straßenlaternen.“'],
+        entdecker: {
+          titel: 'Geschafft!', symbolreihe: [['spielen', 'Spielen'], ['schatten', 'Schatten'], ['insekt', 'Tiere'], ['regen', 'Regen']],
+          symbole: [['mulde', 'mulde'], ['tief', 'spielen'], ['zisterne', 'zisterne']],
+          regie: ['Der grüne Platz ist in unserer Stadt: Spielen, Schatten, Tiere – und Hilfe bei Regen (Mulde, tiefer Spielbereich, Zisterne).'],
+        },
       },
     ],
   },
@@ -251,6 +273,10 @@ export const MISSIONEN = [
         tafeln: ['wohnstrasse', 'rand'],
         regie: ['Z1: „Wer kommt zu Fuß zur Schule? Hände hoch!“'],
         smarty: [['M1 · Verkehrsanalyse', 'Y']],
+        entdecker: {
+          titel: 'Wo können Kinder sicher laufen?', symbole: [['wohnstrasse', 'auto'], [[-30, 66, -27], 'kind']],
+          regie: ['Die volle Straße groß zeigen: Autos parken überall – wo ist Platz zum Laufen und Spielen?'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Mobilität · Szene 2 · Abstimmung', titel: 'Wo sollen die Autos parken?', kamera: 'wohnstrasse', bereich: 'parken',
@@ -262,6 +288,11 @@ export const MISSIONEN = [
         ],
         regie: ['Handzeichen: A, B oder C? Jede Variante bekommt eine sichere Querung.', 'SMARTy M2/M3: „Parkplätze bündeln, Gehwege verbreitern und sichere Übergänge schaffen.“', 'Die gezeigte Variante ist genau die gewählte – nicht mehr behaupten.'],
         smarty: [['M2 · Jeder Parkplatz braucht Fläche', 'X'], ['M3 · Vorschlag', 'C'], ['M9 · Simulation erkannt', '.']],
+        entdecker: {
+          titel: 'Wo sollen die Autos parken?',
+          optionen: { A: { titel: 'Autos vor den Häusern', ikon: 'auto' }, B: { titel: 'Autos in manchen Straßen', ikon: 'spielstrasse' }, C: { titel: 'Parkhaus am Rand', ikon: 'parkhaus' } },
+          regie: ['Drei gleichwertige Bildkarten; Vor- und Nachteile mündlich (unten). Klick = Vorschau, „In Stadt übernehmen“ wie im Standard.'],
+        },
       },
       {
         // Überleitung: das Busproblem zeigen. Den Vergleich normale Ampel / Busanmeldung macht das eigenständige Verkehrstool
@@ -276,6 +307,10 @@ export const MISSIONEN = [
           'Danach Live-mBot (LED-Ampel von Hand, NICHT mit dem mBot verbunden), dann Weiter → Szene 4 „Fahren 2050 Autos von allein?“.',
           'Ersatzweg: Show-Zentrale → Verkehrssimulation.'],
         smarty: [['M4 · Geduld nicht erkannt', 'V'], ['M5 · Funkverbindung – in der Verkehrssimulation', 'B'], ['M6 · Niemand gefährden – in der Verkehrssimulation', 'N'], ['M7 · Test erfolgreich – beim Live-mBot', 'M']],
+        entdecker: {
+          titel: 'Wie kommt der Bus schneller durch?', symbolreihe: [['bus', 'Bus'], ['ampel', 'Ampel']], symbole: [['kreuzung', 'ampel']],
+          regie: ['Knopf zur Verkehrssimulation wie im Standard (eigene Seite, unverändert); danach Live-mBot.'],
+        },
       },
       {
         art: 'bild', kicker: 'Mission Mobilität · Szene 4 · Blick nach vorn', titel: 'Fahren 2050 Autos von allein?', kamera: 'zukunft', zeige: 'vorher', bereich: 'kreuzung',
@@ -298,6 +333,10 @@ export const MISSIONEN = [
           'Fachlich: hängende Schwebebahn ≠ Magnetschwebebahn; ob es 2050 Flugtaxis gibt, ist ungewiss; ein Flugtaxi ist kein fliegendes Auto.',
           'In der Minecraft-Welt stehen immer BEIDE (unabhängig von der Wahl).'],
         smarty: [['M10 · Zukunftsprognose: selbstfahrende Autos', '-'], ['M11 · Auch schlaue Autos machen Fehler', 'Q']],
+        entdecker: {
+          titel: 'Wie fahren wir im Jahr 2050?', optionen: { A: { titel: 'Schwebebahn', ikon: 'schwebebahn' }, B: { titel: 'Flugtaxi', ikon: 'flugtaxi' } },
+          regie: ['Zwei große Bildkarten – ein Klick wählt und speichert (wie im Standard). „Möglichkeiten und Grenzen“ selbstfahrender Autos mündlich (unten).'],
+        },
       },
       {
         // Abschluss ohne zweite Ampel-/Busdemonstration: Parken (Szene 2), Busanmeldung (Ergebnis der Verkehrssimulation) und
@@ -315,6 +354,10 @@ export const MISSIONEN = [
           'Steht bei Parken „noch offen“ oder bei Zukunft 2050 „noch nicht gewählt“: Szene 2 bzw. Szene 4 nachholen.',
           'Z1: „Wer hat die Ideen geliefert?“ – Kinder: „Wir!“'],
         smarty: [['M8 · Mission abgeschlossen', ',']],
+        entdecker: {
+          titel: 'Das haben wir verändert!', uebernahme: 'Busanmeldung', symbole: [['kreuzung', 'bus']],
+          regie: ['Drei Kacheln: Parken · Ampel und Bus · Zukunft 2050 (Haken = entschieden; Klick fliegt dorthin). „Busanmeldung in Stadt übernehmen“ wie im Standard.'],
+        },
       },
     ],
   },
@@ -330,6 +373,10 @@ export const MISSIONEN = [
         link: { text: 'Wohnsimulator öffnen', href: '../wohnen/' },
         regie: ['Frage: „Brauchen sechs Wohnungen immer gleich viel Platz auf dem Boden?“', 'Das Experiment läuft im eigenen Wohnsimulator (nicht ersetzen).'],
         smarty: [['W1 · Bauauftrag erkannt', 'G'], ['W2 · Messung abgeschlossen', 'H']],
+        entdecker: {
+          titel: 'Wo sollen unsere sechs Familien wohnen?', symbolreihe: Array.from({ length: 6 }, () => ['familie', '']), symbole: [['grundstueck', 'familie']],
+          regie: ['Sechs Familien ziehen hierher. Knopf zum Wohnsimulator wie im Standard (eigene Seite, unverändert).'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Wohnen · Szene 2 · Abstimmung', titel: 'Drei Wohnformen – sechs Familien', kamera: 'wohnen', bereich: 'wohnen', wohnwerte: true,
@@ -341,6 +388,11 @@ export const MISSIONEN = [
         ],
         regie: ['Fragen: „Wo gibt es private Grünflächen? Wo treffen sich Nachbarn? Wo ist Platz für einen Park, den alle nutzen?“', 'Sachlich vergleichen – keine Variante ist „gut“ oder „schlecht“.', 'SMARTy W3: „Sechs Familien, drei Bauweisen … keine Lösung ist für alle Menschen gleich gut.“'],
         smarty: [['W3 · Drei Bauweisen', 'J']],
+        entdecker: {
+          titel: 'Garten, Hof oder Park?', balken: 'flaeche', symbole: [['grundstueck', 'familie']],
+          optionen: { A: { titel: 'Sechs Häuser', ikon: 'garten' }, B: { titel: 'Häuser mit Hof', ikon: 'hof' }, C: { titel: 'Hohes Haus', ikon: 'park' } },
+          regie: ['Jede Karte: sechs gleich große Wohnungen. Der Balken zeigt, wie viel Boden bebaut wird (aus dem Modell: 294 / 196 / 98 Felder; Zahlen oben einblendbar).'],
+        },
       },
       {
         art: 'schalter', kicker: 'Mission Wohnen · Szene 3 · zusätzliche Bauidee', titel: 'Aufstocken statt neu bauen?', kamera: 'aufstocken', bereich: 'aufstocken',
@@ -355,6 +407,10 @@ export const MISSIONEN = [
         fussnote: 'Vereinfachtes Modell, keine CO₂-Zahlen.',
         regie: ['Zusätzliche Bauidee neben den drei Wohnformen. Reales Beispiel im Konzept: Frankfurter Platensiedlung.', 'Holz ist nicht automatisch klimaneutral. SMARTy W5: Herkunft, Lebensdauer und Weiterverwenden zählen auch.'],
         smarty: [['W4 · Alternative erkannt', 'K'], ['W5 · Klimacheck', 'L']],
+        entdecker: {
+          titel: 'Bauen wir oben drauf?', vorher: ['haus', 'Haus'], nachher: ['hausHolz', 'Haus + Holz'],
+          regie: ['Vorher/Nachher wie im Standard: „Haus“ = Bestand, „Haus + Holz“ = zwei Holzgeschosse. „In Stadt übernehmen“ erscheint nach dem Umschalten. Materialtexte mündlich (unten).'],
+        },
       },
     ],
   },
@@ -368,6 +424,13 @@ export const MISSIONEN = [
         tafeln: ['hierWohnen', 'ladenA', 'ladenB', 'ladenC'],
         regie: ['Z1: „Stellt euch vor, ihr wohnt hier und wollt morgens frische Brötchen holen. Wie weit müsstet ihr bis zum nächsten Laden laufen?“', 'Z2: „Welche Strecke sieht am kürzesten aus? Und wo gibt es vielleicht die größte Auswahl?“', 'Erst schätzen lassen, dann „Wege messen“: Die Meter rechnet der Konfigurator aus den gemessenen Wegen im Modell (vereinfachter Maßstab: ein Feld = zehn Meter, also ungefähre Werte). Keine Minuten.'],
         smarty: [['K1 · Wegvergleich', 'Ö'], ['K3 · Digitale Stadtplanung', 'ß']],
+        entdecker: {
+          titel: 'Wo sind die Brötchen am nächsten?',
+          optionen: { A: { ikon: 'einkaufswagen' }, B: { ikon: 'markthalle' }, C: { ikon: 'laden' } },
+          symbole: [['hierWohnen', 'haus'], ['ladenA', 'einkaufswagen', 'A'], ['ladenB', 'markthalle', 'B'], ['ladenC', 'laden', 'C']],
+          regie: ['Erst schätzen lassen: Welcher Laden ist am nächsten? Dann „Weg A/B/C zeigen“ – die Wege erscheinen nacheinander (dieselben gemessenen Wege wie im Standard).',
+            'Nach dem dritten Weg vergleichen Balken die Länge der gemessenen Wege (Meter aus dem Modell oben einblendbar).'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Kurze Wege · Abstimmung', titel: 'Welchen Laden wählt ihr für unser Viertel?', kamera: 'einkaufen', bereich: 'einkaufen', wege: true,
@@ -379,6 +442,11 @@ export const MISSIONEN = [
         ],
         regie: ['Z1: „Kurze Wege helfen Kindern und Menschen ohne Auto. Ein großer Markt hat dafür vieles an einem Ort.“', 'A, B oder C anklicken (Tasten A B C): Die Variante erscheint in derselben Stadt – Wohnhäuser, Straßen und frühere Beschlüsse bleiben.', 'Nach der Handabstimmung SMARTy K2, dann „In Stadt übernehmen“: Die Wahl bleibt bis zum Finale in der Stadt.'],
         smarty: [['K2 · Stadt der kurzen Wege', 'Ä']],
+        entdecker: {
+          titel: 'Welchen Laden wählt ihr?', balken: 'weg', symbole: [['hierWohnen', 'haus']],
+          optionen: { A: { titel: 'Supermarkt', ikon: 'einkaufswagen' }, B: { titel: 'Markthalle', ikon: 'markthalle' }, C: { titel: 'Kleine Läden', ikon: 'laden' } },
+          regie: ['Drei gleichwertige Bildkarten; der Balken zeigt den Weg von unserem Haus (Meter oben einblendbar). Klick = Vorschau mit den Wegen von allen Häusern, „In Stadt übernehmen“ wie im Standard.'],
+        },
       },
     ],
   },
@@ -394,6 +462,10 @@ export const MISSIONEN = [
         tafeln: ['schule', 'bahnhof', 'brache'],
         regie: ['Z1: „Unsere Schule steht nachmittags teilweise leer. Könnte sie dann eine Werkstatt sein?“', 'Was brauchen wir dafür? Betreuung, Materialien, Aufräumen, Öffnungszeiten.'],
         smarty: [['B1 · Raumanalyse', 'P'], ['B4 · Stadtmodell aktualisiert (Umschalt + +)', '*']],
+        entdecker: {
+          titel: 'Wo können wir nach der Schule Neues entdecken?', symbole: [['schule', 'schultasche'], ['bahnhof', 'werkzeug'], ['brache', 'basteln']],
+          regie: ['Drei Orte mit Symbolen: Schule (Schultasche), alter Bahnhof (Werkzeug), freie Fläche für Treffpunkte (Basteln). Was wir dafür brauchen, mündlich (unten).'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Bildung · Szene 2 · Abstimmung', titel: 'Welche Orte passen zu allen?', kamera: 'bildung', bereich: 'bildung',
@@ -406,6 +478,12 @@ export const MISSIONEN = [
         fragen: ['Wann ist geöffnet?', 'Wer betreut?', 'Barrierefrei erreichbar?', 'Was kostet es?', 'Auch ohne eigenes Smartphone?'],
         regie: ['Z1: „Was ist, wenn der Eintritt viel Geld kostet – oder man sich nur mit dem Smartphone anmelden kann? Ist das fair?“', 'SMARTy B2: „Ist der Ort erreichbar, bezahlbar und auch ohne eigenes Smartphone nutzbar?“'],
         smarty: [['B2 · Zugang prüfen', 'Ü'], ['B3 · Mitmachen möglich', '+']],
+        entdecker: {
+          titel: 'Welchen Ort wählt ihr?',
+          optionen: { A: { titel: 'Schule bleibt offen', ikon: 'schultasche' }, B: { titel: 'Werkstatt im Bahnhof', ikon: 'werkzeug' }, C: { titel: 'Kleine Treffpunkte', ikon: 'basteln' } },
+          fragen: [['uhr', 'Wann ist offen?'], ['helfer', 'Wer hilft uns?'], ['tuer', 'Kommt jeder hinein?'], ['muenze', 'Kostet es Geld?'], ['handy', 'Auch ohne Handy?']],
+          regie: ['Drei gleichwertige Bildkarten. Die fünf Fragen nur bei Bedarf: Knopf „?“ blendet sie einzeln ein, nach der letzten verschwinden sie wieder.'],
+        },
       },
     ],
   },

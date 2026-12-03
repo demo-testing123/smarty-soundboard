@@ -76,7 +76,7 @@ const INNEN = {
   haus: `<path d="M20 46V90H80V46L50 20z" fill="#f1ede4" stroke="#183f48" stroke-width="5" stroke-linejoin="round"/><path d="M12 50L50 16L88 50" fill="none" stroke="#183f48" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="29" y="53" width="16" height="15" rx="2" fill="#ffd24a" stroke="#183f48" stroke-width="3"/><rect x="55" y="53" width="16" height="15" rx="2" fill="#ffd24a" stroke="#183f48" stroke-width="3"/><rect x="42" y="73" width="16" height="17" fill="#8a6446" stroke="#183f48" stroke-width="3"/>`,
 };
 export const ikon = (name) => `<svg viewBox="0 0 100 100" class="ikon ikon-${name}" aria-hidden="true" focusable="false">${INNEN[name]}</svg>`;
-const ik = (name, cls = 'ed-ikon') => h('span', { class: cls, html: ikon(name) });
+const ik = (name, cls = 'ed-ikon') => h('span', { class: cls, 'data-ikon': name, html: ikon(name) });
 
 /* ---------- Bild für die Abstimmungskarten: links Tag, rechts Nacht, je eine Laterne ---------- */
 export function laternenBild(v) {
@@ -179,7 +179,12 @@ function laternenKarte(ed, v, { beschluss = false, gedrueckt = false, onclick = 
  * Bedienfeld einer Technik-Szene im Entdeckermodus (außer dem Labor, das hat entdeckerLabor).
  * Nutzt nur die übergebenen Handlungen – dieselben Wege wie im Standard (Vorschau, Übernahme, Tag/Nacht, Energiezustand).
  */
-export function entdeckerTeil({ s, ed, panel, seite, Z, vorschau, nacht, energieStufe, tun, statusMarke }) {
+export function entdeckerTeil(ctx) {
+  // Technik-Pilot (abgenommen, unverändert): eigene Darstellung. Alle übrigen Missionen: gemeinsamer Baukasten (Phase 3).
+  if (ctx.ed.karten || ctx.ed.tagNacht || ctx.s.art === 'energie') return technikTeil(ctx);
+  return missionTeil(ctx);
+}
+function technikTeil({ s, ed, panel, seite, Z, vorschau, nacht, energieStufe, tun, statusMarke }) {
   if (s.art === 'bild') panel.append(h('div', { class: 'ed-reihe' }, tagNacht(nacht, tun.nacht)));
   else if (s.art === 'wahl') {
     const b = s.bereich, v = vorschau[b];
@@ -214,8 +219,20 @@ export function entdeckerRegie({ s, ed, labor, uhr, neu }) {
       h('div', { class: 'reihe wahlreihe' }, h('b', {}, 'Wartezeit der Laterne:'), ...WARTEN_SCHNELL.map((n) => wahl(n, n === labor.sekunden, () => { labor.setSekunden(n, uhr()); neu(); }, `${n} s`)), 'oder', sel, 's'),
       h('p', { class: 'stand' }, `Wolke ${wolkeSek} s, Wartezeit ${labor.sekunden} s = ${labor.sekunden} Punkte. Eine Wolke, die kürzer ist als die Wartezeit, lässt das Licht im Versuch B aus.`));
   }
+  const phase3 = !(ed.karten || ed.tagNacht || s.art === 'energie' || s.art === 'labor');   // Technik-Regie bleibt wie abgenommen
+  if (phase3 && (ed.balken || s.art === 'wege')) {
+    // Flächen und Meter zunächst aus – bei Bedarf hier einblenden (gilt für alle Entdecker-Szenen mit Balken)
+    out.push(h('h3', {}, 'Zahlen auf der Leinwand'), h('div', { class: 'reihe wahlreihe' },
+      ...[[false, 'Aus'], [true, 'Ein']].map(([an, text]) => h('button', { type: 'button', 'aria-pressed': String(zahlenZeigen === an), class: zahlenZeigen === an ? 'aktiv' : null, onclick: () => { setzeEntdeckerZahlen(an); neu(); } }, text)),
+      h('span', { class: 'stand' }, s.art === 'wege' || s.wege ? 'Meter der Wege (aus den gemessenen Wegen im Modell)' : 'bebaute Fläche in Feldern (aus dem Modell)')));
+  }
   out.push(h('h3', {}, 'Entdeckermodus – für die Moderation'), h('ul', {}, ...(ed.regie || []).map((x) => h('li', {}, x))));
+  if (phase3 && s.text) out.push(h('p', { class: 'stand' }, `Unterzeile im Standard: ${s.text}`));
+  if (phase3 && s.punkte) out.push(h('p', { class: 'stand' }, `${s.seiteTitel || 'Stichpunkte'} (im Standard auf der Leinwand):`), h('ul', {}, ...s.punkte.map((x) => h('li', {}, x))));
+  if (phase3 && s.material) out.push(h('p', { class: 'stand' }, 'Material und Klima (mündlich):'), h('ul', {}, ...s.material.map(([t, x]) => h('li', {}, `${t}: ${x}`))));
   if (s.optionen) out.push(h('p', { class: 'stand' }, 'Vor- und Nachteile (mündlich):'), h('ul', {}, ...s.optionen.map((o) => h('li', {}, `${o.b} ${o.titel}: + ${o.pro} · − ${o.contra}`))));
+  if (phase3 && s.auswahl) out.push(h('p', { class: 'stand' }, `${s.auswahl.frage} (mündlich):`), h('ul', {}, ...s.auswahl.optionen.map((o) => h('li', {}, `${o.b} ${o.titel}: ${o.text}`))));
+  if (phase3 && s.fragen) out.push(h('p', { class: 'stand' }, 'Zusatzfragen (Knopf „?“ blendet sie einzeln ein):'), h('ul', {}, ...s.fragen.map((x) => h('li', {}, x))));
   if (s.fussnote) out.push(h('p', { class: 'stand' }, `Hinweis (im Entdeckermodus nicht auf der Leinwand): ${s.fussnote}`));
   return out;
 }
@@ -315,4 +332,172 @@ export function entdeckerLabor(labor, { uhr = () => performance.now(), geaendert
     blockErgaenzen: () => { if (labor.blockErgaenzen(jetzt())) { neuerBlock = labor.stufe; zeichnen(); return true; } return false; },
     modus: (m) => { const war = labor.verbessert; labor.setModus(m, jetzt()); neuerBlock = !war && labor.verbessert ? 'zeit' : null; zeichnen(); },
   };
+}
+
+/* =====================================================================================================================
+ * Phase 3 (Freigabe vom 03.12.2026): gemeinsamer Baukasten für Natur, Mobilität, Wohnen, Kurze Wege und Bildung.
+ * Vorlage ist der Technik-Pilot: eine Frage je Szene, große Bilder und Symbole, gleichwertige Bildkarten, Texte in der Regie.
+ * Nur Darstellung – Abstimmung, Übernahme, Wege, Flächen, Regen-Animation und Export kommen unverändert aus main.js.
+ * ===================================================================================================================== */
+
+// Zahlen (bebaute Fläche, Meter): im Entdeckermodus zunächst aus, in der Regie einblendbar. Balken immer aus Modelldaten.
+let zahlenZeigen = false;
+export const entdeckerZahlen = () => zahlenZeigen;
+export function setzeEntdeckerZahlen(an) { zahlenZeigen = !!an; return zahlenZeigen; }
+
+// Weitere Symbole (gleiche Formensprache: flach, dunkle Kontur #183f48, viewBox 0 0 100 100)
+const K = 'stroke="#183f48" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const BAUM = (x, y, s = 1) => `<rect x="${x - 4 * s}" y="${y}" width="${8 * s}" height="${22 * s}" fill="#8a6446" ${K}/><circle cx="${x}" cy="${y - 6 * s}" r="${18 * s}" fill="#5aa95a" ${K}/>`;
+const FIGUR = (x, y, s, farbe) => `<circle cx="${x}" cy="${y}" r="${7 * s}" fill="#f2c9a0" ${K}/><path d="M${x - 10 * s} ${y + 34 * s}v-14a${10 * s} ${10 * s} 0 0 1 ${20 * s} 0v14z" fill="${farbe}" ${K}/>`;
+Object.assign(INNEN, {
+  stein: `<rect x="6" y="26" width="42" height="24" rx="3" fill="#a3aab0" ${K}/><rect x="52" y="26" width="42" height="24" rx="3" fill="#8e969c" ${K}/><rect x="28" y="54" width="42" height="24" rx="3" fill="#a3aab0" ${K}/><rect x="6" y="54" width="18" height="24" rx="3" fill="#8e969c" ${K}/><rect x="74" y="54" width="20" height="24" rx="3" fill="#8e969c" ${K}/>`,
+  hitze: `<g stroke="#e08f00" stroke-width="5" stroke-linecap="round">${strahlen(50, 34, 20, 30, [-150, -110, -70, -30, 10, 170])}</g><circle cx="50" cy="34" r="15" fill="#ffc93c" stroke="#e08f00" stroke-width="3"/><path d="M14 72q9-9 18 0t18 0t18 0t18 0M14 88q9-9 18 0t18 0t18 0t18 0" fill="none" stroke="#e05a1a" stroke-width="5" stroke-linecap="round"/>`,
+  keinBaum: `<g opacity=".55">${BAUM(50, 52)}</g><line x1="16" y1="88" x2="84" y2="14" stroke="#fff" stroke-width="13" stroke-linecap="round"/><line x1="16" y1="88" x2="84" y2="14" stroke="#c0392b" stroke-width="8" stroke-linecap="round"/>`,
+  baum: BAUM(50, 52, 1.25).replace('height="27.5"', 'height="30"'),
+  rutsche: `<path d="M22 90V30M42 90V30M22 46h20M22 62h20M22 78h20" ${K} fill="none"/><path d="M42 30l40 52h10" fill="none" stroke="#e2846b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 30l40 52" fill="none" stroke="#183f48" stroke-width="2"/><rect x="16" y="22" width="32" height="10" rx="3" fill="#ffc15e" ${K}/>`,
+  klettern: `<path d="M14 90L50 14L86 90" fill="none" ${K} stroke-width="5"/><path d="M28 62h44M37 42h26M21 78h58" fill="none" stroke="#e2846b" stroke-width="6" stroke-linecap="round"/>`,
+  insekt: `<ellipse cx="32" cy="40" rx="20" ry="16" fill="#ffc15e" ${K}/><ellipse cx="68" cy="40" rx="20" ry="16" fill="#ffc15e" ${K}/><ellipse cx="34" cy="68" rx="14" ry="12" fill="#e2846b" ${K}/><ellipse cx="66" cy="68" rx="14" ry="12" fill="#e2846b" ${K}/><rect x="45" y="24" width="10" height="58" rx="5" fill="#183f48"/><path d="M47 24l-8-12M53 24l8-12" stroke="#183f48" stroke-width="3" stroke-linecap="round"/>`,
+  mulde: `<path d="M4 40h18c8 0 10 30 28 30s20-30 28-30h18" fill="none" ${K} stroke-width="5"/><path d="M27 52c6 14 12 18 23 18s17-4 23-18z" fill="#4aa3df"/><path d="M4 40h18c8 0 10 30 28 30s20-30 28-30h18v50H4z" fill="#8a6446" opacity=".35"/>`,
+  zisterne: `<rect x="18" y="26" width="64" height="64" rx="12" fill="#e9eef0" ${K}/><rect x="22" y="56" width="56" height="30" rx="8" fill="#4aa3df"/><path d="M50 4v22" ${K} stroke-width="7"/><path d="M40 12l10-8l10 8" fill="none" ${K}/>`,
+  spielen: `<circle cx="50" cy="50" r="36" fill="#fff" ${K}/><path d="M50 14v72M14 50h72" stroke="#e2846b" stroke-width="7"/><path d="M24 24c14 14 14 38 0 52M76 24c-14 14-14 38 0 52" fill="none" stroke="#1f8a8a" stroke-width="6"/>`,
+  schatten: `<ellipse cx="54" cy="86" rx="38" ry="8" fill="#183f48" opacity=".35"/>${BAUM(50, 52, 1.2)}`,
+  regen: `<g fill="#fff" ${K}><path d="M24 50a14 14 0 0 1 4-27a19 19 0 0 1 36-4a14 14 0 1 1 8 31z"/></g><g stroke="#2f7fd0" stroke-width="5" stroke-linecap="round"><path d="M30 62l-6 14M50 62l-6 14M70 62l-6 14M40 80l-4 10M60 80l-4 10"/></g>`,
+  auto: `<path d="M10 66v-12l10-4l10-14h36l12 14l12 4v12z" fill="#e2846b" ${K}/><path d="M34 40h12v12H26zM52 40h12l8 12H52z" fill="#cfe8f6" ${K} stroke-width="3"/><circle cx="28" cy="68" r="10" fill="#2f353c" ${K}/><circle cx="72" cy="68" r="10" fill="#2f353c" ${K}/>`,
+  kind: FIGUR(50, 24, 1.6, '#1f8a8a').replace('M34 78.4', 'M34 78.4'),
+  spielstrasse: `<rect x="6" y="56" width="88" height="34" rx="4" fill="#9aa1a6" ${K}/><path d="M14 73h14M40 73h14M66 73h14" stroke="#fff" stroke-width="4"/><circle cx="62" cy="34" r="18" fill="#fff" ${K}/><path d="M62 16v36M44 34h36" stroke="#e2846b" stroke-width="5"/>`,
+  parkhaus: `<rect x="14" y="14" width="72" height="76" rx="6" fill="#e9eef0" ${K}/><rect x="28" y="24" width="44" height="40" rx="6" fill="#2a58a3" ${K}/><path d="M42 56V32h10a8 8 0 0 1 0 16H42" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 74h72" ${K}/>`,
+  bus: `<rect x="8" y="22" width="84" height="50" rx="10" fill="#ffc15e" ${K}/><path d="M16 32h16v16H16zM38 32h16v16H38zM60 32h16v16H60z" fill="#cfe8f6" ${K} stroke-width="3"/><rect x="80" y="32" width="8" height="28" fill="#cfe8f6" ${K} stroke-width="3"/><circle cx="28" cy="74" r="9" fill="#2f353c" ${K}/><circle cx="72" cy="74" r="9" fill="#2f353c" ${K}/>`,
+  ampel: `<rect x="32" y="6" width="36" height="74" rx="10" fill="#2f353c" ${K}/><circle cx="50" cy="22" r="9" fill="#e2474a"/><circle cx="50" cy="43" r="9" fill="#5d4a20"/><circle cx="50" cy="64" r="9" fill="#2c5f3a"/><path d="M50 80v14" ${K} stroke-width="6"/>`,
+  schwebebahn: `<rect x="4" y="12" width="92" height="12" rx="3" fill="#7d8790" ${K}/><path d="M30 24v12M70 24v12" ${K}/><rect x="16" y="36" width="68" height="34" rx="12" fill="#1f8a8a" ${K}/><path d="M26 46h14v12H26zM46 46h14v12H46zM66 46h10v12H66z" fill="#cfe8f6" ${K} stroke-width="3"/><path d="M14 92V24M86 92V24" ${K}/>`,
+  flugtaxi: `<path d="M14 26h28M58 26h28" stroke="#183f48" stroke-width="5" stroke-linecap="round"/><path d="M28 26v12M72 26v12" ${K}/><path d="M20 52q0-14 16-14h28q16 0 16 14v6q0 12-16 12H36q-16 0-16-12z" fill="#e3a630" ${K}/><path d="M34 46h32v12H34z" fill="#cfe8f6" ${K} stroke-width="3"/><path d="M38 70l-6 16M62 70l6 16M24 86h52" ${K}/>`,
+  familie: `${FIGUR(26, 26, 1.25, '#e2846b')}${FIGUR(74, 26, 1.25, '#1f8a8a')}${FIGUR(50, 50, .9, '#e3a630')}`,
+  garten: `<path d="M8 66h84M8 90h84" ${K}/><path d="M14 56v38M30 56v38M46 56v38M62 56v38M78 56v38" ${K}/>${BAUM(66, 34, .8)}<circle cx="24" cy="40" r="8" fill="#e2846b" ${K}/><path d="M24 48v10" ${K}/>`,
+  hof: `<rect x="8" y="8" width="84" height="84" rx="6" fill="#ece5d6" ${K}/><rect x="24" y="24" width="52" height="52" rx="4" fill="#94b964" ${K}/><path d="M8 24h16M76 24h16M8 76h16M76 76h16" ${K}/>${BAUM(50, 50, .6)}`,
+  park: `${BAUM(28, 46, .85)}${BAUM(72, 40, 1)}<path d="M4 92q30-22 46-6t46-6" fill="none" stroke="#c8a66a" stroke-width="7" stroke-linecap="round"/>`,
+  hausHolz: `<rect x="20" y="52" width="60" height="40" fill="#ece5d6" ${K}/><rect x="20" y="34" width="60" height="18" fill="#c8915a" ${K}/><rect x="20" y="16" width="60" height="18" fill="#d9a46b" ${K}/><path d="M14 18L50 2L86 18" fill="none" ${K} stroke-width="5"/><path d="M30 60h12v12H30zM58 60h12v12H58z" fill="#cfe8f6" ${K} stroke-width="3"/>`,
+  einkaufswagen: `<path d="M6 16h14l12 46h48l10-34H26" fill="none" ${K} stroke-width="6"/><path d="M32 40h50M36 52h40" stroke="#183f48" stroke-width="3"/><circle cx="38" cy="78" r="8" fill="#2f353c" ${K}/><circle cx="74" cy="78" r="8" fill="#2f353c" ${K}/>`,
+  markthalle: `<path d="M6 50q44-46 88 0" fill="#1f8a8a" ${K}/><rect x="10" y="50" width="80" height="40" fill="#ece5d6" ${K}/><path d="M18 62h16v28M42 62h16v28M66 62h16v28" fill="#ffc15e" ${K} stroke-width="3"/>`,
+  laden: `<rect x="12" y="40" width="76" height="50" fill="#ece5d6" ${K}/><path d="M8 40l8-24h68l8 24z" fill="#e3a630" ${K}/><path d="M24 40l4-24M44 40l2-24M56 40l-2-24M76 40l-4-24" stroke="#fff" stroke-width="5"/><ellipse cx="50" cy="66" rx="20" ry="12" fill="#d9a46b" ${K}/><path d="M42 60l-3 12M50 58v16M58 60l3 12" stroke="#8a6446" stroke-width="3"/>`,
+  weg: `<g fill="#183f48"><ellipse cx="30" cy="78" rx="9" ry="13"/><ellipse cx="54" cy="54" rx="9" ry="13" transform="rotate(20 54 54)"/><ellipse cx="44" cy="24" rx="9" ry="13" transform="rotate(-10 44 24)"/><ellipse cx="72" cy="30" rx="7" ry="10"/></g>`,
+  schultasche: `<path d="M34 22a16 16 0 0 1 32 0" fill="none" ${K} stroke-width="6"/><rect x="16" y="22" width="68" height="70" rx="12" fill="#e2846b" ${K}/><path d="M16 46h68" ${K}/><rect x="42" y="40" width="16" height="12" rx="3" fill="#ffc15e" ${K}/><rect x="28" y="60" width="44" height="22" rx="4" fill="#fff" ${K} stroke-width="3"/>`,
+  werkzeug: `<path d="M22 86l36-36" stroke="#7d8790" stroke-width="12" stroke-linecap="round"/><path d="M22 86l36-36" stroke="#183f48" stroke-width="3"/><path d="M62 14a18 18 0 0 0-8 30l8-8l10 10l8-8a18 18 0 0 0-18-24z" fill="#a3aab0" ${K}/><circle cx="26" cy="30" r="14" fill="#ffc15e" ${K}/><circle cx="26" cy="30" r="5" fill="#fff" ${K} stroke-width="3"/>`,
+  basteln: `<circle cx="28" cy="72" r="12" fill="none" ${K} stroke-width="5"/><circle cx="56" cy="80" r="12" fill="none" ${K} stroke-width="5"/><path d="M36 62l40-50M48 70l30-36" ${K} stroke-width="5"/><rect x="66" y="52" width="26" height="12" rx="4" fill="#1f8a8a" ${K} transform="rotate(-40 79 58)"/>`,
+  uhr: `<circle cx="50" cy="50" r="40" fill="#fff" ${K} stroke-width="5"/><path d="M50 24v26l18 12" fill="none" ${K} stroke-width="6"/>`,
+  helfer: `${FIGUR(40, 22, 1.5, '#1f8a8a')}<path d="M70 52c-8-10-22 0-10 12l10 10l10-10c12-12-2-22-10-12z" fill="#e2474a" ${K} stroke-width="3"/>`,
+  tuer: `<rect x="14" y="10" width="44" height="82" rx="3" fill="#c8915a" ${K}/><circle cx="48" cy="54" r="3.5" fill="#183f48"/><circle cx="76" cy="30" r="6" fill="#183f48"/><path d="M76 38v20h14M76 50h-8" fill="none" ${K}/><circle cx="74" cy="74" r="14" fill="none" ${K}/>`,
+  muenze: `<circle cx="50" cy="50" r="38" fill="#ffc93c" ${K} stroke-width="5"/><circle cx="50" cy="50" r="28" fill="none" stroke="#e08f00" stroke-width="3"/><path d="M62 36a16 16 0 1 0 0 28M30 46h24M30 56h24" fill="none" stroke="#183f48" stroke-width="5" stroke-linecap="round"/>`,
+  handy: `<rect x="28" y="6" width="44" height="88" rx="9" fill="#2f353c" ${K}/><rect x="34" y="16" width="32" height="62" rx="3" fill="#cfe8f6"/><circle cx="50" cy="86" r="3.5" fill="#fff"/>`,
+  frage: `<circle cx="50" cy="50" r="42" fill="#fff" ${K} stroke-width="5"/><path d="M38 38a12 12 0 1 1 17 11c-4 2-5 5-5 9v4" fill="none" ${K} stroke-width="7"/><circle cx="50" cy="74" r="5" fill="#183f48"/>`,
+});
+
+const symbol = (name, wort) => h('span', { class: 'ed-symbol' }, ik(name, 'ed-ikon gross'), wort ? h('b', {}, wort) : null);
+const symbolReihe = (liste) => h('div', { class: 'ed-symbole' }, ...liste.map(([name, wort]) => symbol(name, wort)));
+function balken(anteil, zahl) {
+  return h('span', { class: 'ed-balken' }, h('i', { style: `width:${Math.max(4, Math.round(anteil * 100))}%` }), zahlenZeigen && zahl ? h('b', {}, zahl) : null);
+}
+function bildKarte({ b, titel, ikon, bild, beschluss = false, gedrueckt = false, onclick = null, balkenEl = null }) {
+  return h(onclick ? 'button' : 'div', { type: onclick ? 'button' : null, class: `ed-karte foto${beschluss ? ' beschluss' : ''}`, 'aria-pressed': String(gedrueckt), title: onclick ? `Vorschau ${b}` : null, onclick },
+    h('span', { class: 'ed-bild' }, bild),
+    h('span', { class: 'ed-titelzeile' }, h('span', { class: 'buchstabe' }, b), ikon ? ik(ikon) : null, h('b', { class: 'ed-kartentitel' }, titel)),
+    balkenEl,
+    h('span', { class: 'ed-haken', 'aria-hidden': 'true' }, '✓'));
+}
+const linkKnopf = (s, tun) => (s.link ? h('button', { type: 'button', class: 'ed-link', onclick: () => tun.oeffnen(s.link.href) }, s.link.text + ' ↗') : null);
+const uebernehmenReihe = (b, v, Z, tun, statusMarke) => h('div', { class: 'knopfreihe' }, h('span', { class: 'luecke' }), statusMarke(b),
+  h('button', { type: 'button', class: 'haupt', disabled: !v || (v === Z.variante(b) && Z.beschluesse[b] === v) || null, onclick: () => tun.uebernehmen(b, v), title: 'In die Stadt übernehmen (Enter)' }, 'In Stadt übernehmen'));
+
+// Regenwasser: links Stein, rechts Grün; mit Regen läuft das Wasser auf Stein weg (Pfützen), auf Grün versickert es,
+// die Mulde sammelt, die Zisterne speichert. Die aktuelle Fläche (wie im 3D-Bild) ist eingerahmt. Keine Mengen.
+export function regenGrafik(modus, an) {
+  const t = [];
+  t.push(`<defs><linearGradient id="edRegenHimmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${an ? '#7f8ea3' : '#bfe0f2'}"/><stop offset="1" stop-color="${an ? '#b9c4d2' : '#eef8fc'}"/></linearGradient></defs>`);
+  t.push('<rect width="1000" height="750" fill="url(#edRegenHimmel)"/>');
+  if (!an) t.push(`<g stroke="#e08f00" stroke-width="9" stroke-linecap="round">${strahlen(500, 110, 52, 76, RUNDUM)}</g><circle cx="500" cy="110" r="40" fill="#ffc93c" stroke="#e08f00" stroke-width="5"/>`);
+  if (an) {
+    t.push('<g fill="#eef2f6" stroke="#5f6e80" stroke-width="5"><path d="M120 150a50 50 0 0 1 20-90a70 70 0 0 1 130-10a50 50 0 1 1 30 100z"/><path d="M620 150a50 50 0 0 1 20-90a70 70 0 0 1 130-10a50 50 0 1 1 30 100z"/></g>');
+    const linien = [];
+    for (let x = 60; x < 1000; x += 46) for (const y of [190, 300]) linien.push(`M${x + (y === 300 ? 22 : 0)} ${y}l-12 40`);
+    t.push(`<path class="ed-regentropfen" d="${linien.join('')}" stroke="#2f7fd0" stroke-width="6" stroke-linecap="round"/>`);
+  }
+  // Stein (links)
+  t.push('<rect x="20" y="470" width="455" height="44" fill="#a3aab0" stroke="#183f48" stroke-width="5"/><path d="M80 470v44M150 470v44M220 470v44M290 470v44M360 470v44M430 470v44" stroke="#183f48" stroke-width="3"/><rect x="20" y="514" width="455" height="216" fill="#6d7378"/>');
+  t.push('<rect x="440" y="500" width="34" height="14" fill="#2f353c"/>');                                   // Gully
+  if (an) t.push(`<g class="ed-wasser"><ellipse cx="110" cy="468" rx="50" ry="9" fill="#4aa3df"/><ellipse cx="260" cy="468" rx="62" ry="10" fill="#4aa3df"/>
+    <path d="M300 446h120l-14-16M420 446l-14 16" fill="none" stroke="#2f7fd0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+  // Grün (rechts): Wiese, Mulde, Erde, Zisterne unter dem Haus
+  t.push('<path d="M525 470h70c20 0 26 56 70 56s50-56 70-56h245v260H525z" fill="#8a6446"/><path d="M525 470h70c20 0 26 56 70 56s50-56 70-56h245" fill="none" stroke="#5aa95a" stroke-width="16"/>');
+  t.push('<rect x="860" y="330" width="110" height="140" fill="#ece5d6" stroke="#183f48" stroke-width="5"/><path d="M850 334l65-46l65 46z" fill="#b96a50" stroke="#183f48" stroke-width="5" stroke-linejoin="round"/><path d="M852 340v130" stroke="#7d8790" stroke-width="9"/>');
+  t.push('<rect x="800" y="560" width="160" height="140" rx="22" fill="#e9eef0" stroke="#183f48" stroke-width="6"/><path d="M852 470v90" stroke="#7d8790" stroke-width="9"/>');
+  t.push(`<rect class="ed-zisterne${an ? ' an' : ''}" x="810" y="600" width="140" height="92" rx="14" fill="#4aa3df"/>`);
+  t.push(`${BAUM(580, 400, 2.2).replace(/stroke-width="4"/g, 'stroke-width="5"')}`);
+  if (an) t.push(`<g class="ed-wasser"><path d="M620 486c18 30 28 38 45 38s27-8 45-38z" fill="#4aa3df"/>
+    <g stroke="#4aa3df" stroke-width="10" stroke-linecap="round" fill="none"><path d="M560 520v70l-12-12M560 590l12-12M760 520v70l-12-12M760 590l12-12"/></g></g>`);
+  // Rahmen um die Fläche, die gerade in der Stadt gezeigt wird
+  t.push(`<rect x="${modus === 'grau' ? 8 : 513}" y="8" width="479" height="734" rx="20" fill="none" stroke="#ffc15e" stroke-width="12"/>`);
+  t.push(`<svg x="${modus === 'grau' ? 30 : 535}" y="24" width="90" height="90" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/>${INNEN[modus === 'grau' ? 'stein' : 'baum']}</svg>`);
+  return `<svg viewBox="0 0 1000 750" class="ed-regenbild ${modus}${an ? ' an' : ''}" role="img" aria-label="Was passiert mit dem Regen?" focusable="false">${t.join('')}</svg>`;
+}
+
+/** Bedienfeld einer Szene der Missionen Natur bis Bildung im Entdeckermodus. Nur Darstellung, dieselben Handlungen. */
+function missionTeil({ s, ed, panel, seite, Z, vorschau, tun, statusMarke, bild, werte, regen, wegeGezeigt, frageNr }) {
+  const optionen = ed.optionen || {};
+  if (ed.symbolreihe) panel.append(symbolReihe(ed.symbolreihe));
+  if (s.art === 'wahl') {
+    const b = s.bereich, v = vorschau[b];
+    const wert = ed.balken ? (x) => werte[ed.balken](x) : null, max = wert ? Math.max(...s.optionen.map((o) => wert(o.v))) : 0;
+    panel.append(h('div', { class: 'ed-wahl foto', style: `--n:${s.optionen.length}` }, ...s.optionen.map((o) => bildKarte({
+      b: o.b, titel: (optionen[o.v] || {}).titel || o.titel, ikon: (optionen[o.v] || {}).ikon, bild: bild(b, o.v),
+      beschluss: Z.beschluesse[b] === o.v, gedrueckt: v ? v === o.v : Z.beschluesse[b] === o.v, onclick: () => tun.vorschau(b, o.v),
+      balkenEl: wert ? balken(wert(o.v) / max, werte.zahl(ed.balken, o.v)) : null,
+    }))));
+    if (s.fragen && ed.fragen) {
+      const f = frageNr >= 0 ? ed.fragen[frageNr] : null;
+      panel.append(h('div', { class: 'ed-fragen' }, h('button', { type: 'button', class: 'ed-frageknopf', onclick: () => tun.frage(), 'aria-label': 'Nächste Frage', title: 'Nächste Frage' }, ik('frage')),
+        f ? h('span', { class: 'ed-frage' }, ik(f[0], 'ed-ikon gross'), h('b', {}, f[1])) : null));
+    }
+    if (!s.denkimpuls) panel.append(uebernehmenReihe(b, v, Z, tun, statusMarke));
+  } else if (s.art === 'bild' && s.auswahl) {
+    const a = s.auswahl, b = a.bereich;
+    panel.append(h('div', { class: 'ed-wahl foto', style: `--n:${a.optionen.length}` }, ...a.optionen.map((o) => bildKarte({
+      b: o.b, titel: (optionen[o.v] || {}).titel || o.titel, ikon: (optionen[o.v] || {}).ikon, bild: bild(b, o.v),
+      beschluss: Z.beschluesse[b] === o.v, gedrueckt: Z.beschluesse[b] === o.v, onclick: () => tun.auswahl(b, o.v),
+    }))));
+  } else if (s.art === 'loesung') {
+    const fertig = Z.beschluesse[s.bereich] === s.variante;
+    panel.append(h('div', { class: 'knopfreihe' }, h('span', { class: 'luecke' }), fertig ? h('span', { class: 'status-marke ok' }, '✓ Übernommen')
+      : h('button', { type: 'button', class: 'haupt', title: 'In die Stadt übernehmen (Enter)', onclick: () => tun.uebernehmen(s.bereich, s.variante) }, 'In Stadt übernehmen')));
+  } else if (s.art === 'regen') {
+    const k = (m, name, wort) => h('button', { type: 'button', class: 'ed-tn', 'aria-pressed': String(regen.modus === m), onclick: () => tun.regen(regen.an, m) }, ik(name), h('span', {}, wort));
+    panel.append(h('div', { class: 'ed-reihe ed-regenknoepfe' }, k('grau', 'stein', 'Stein'), k('gruen', 'baum', 'Grün'),
+      h('button', { type: 'button', class: `ed-tn${regen.an ? ' laeuft' : ''}`, 'aria-pressed': String(regen.an), onclick: () => tun.regen(!regen.an, regen.modus), title: 'Taste R' }, ik('regen'), h('span', {}, regen.an ? 'Stopp' : 'Regen')),
+      linkKnopf(s, tun)));
+    seite.append(h('div', { class: 'ed-grafik', html: regenGrafik(regen.modus, regen.an) }));
+  } else if (s.art === 'bilanz') {
+    const kachel = (e) => {
+      const v = Z.beschluesse[e.bereich], zeig = e.bereich === s.bereich ? (vorschau[e.bereich] || v) : v;   // Haken erst nach der Übernahme
+      // noch nicht entschieden: Fragezeichen statt des Symbols einer Wahlmöglichkeit (sonst sähe es wie gewählt aus)
+      const name = e.bereich === 'kreuzung' ? 'bus' : !zeig ? 'frage' : e.bereich === 'parken' ? (zeig === 'C' ? 'parkhaus' : zeig === 'B' ? 'spielstrasse' : 'auto') : zeig === 'B' ? 'flugtaxi' : 'schwebebahn';
+      return h('button', { type: 'button', class: `ed-kachel${v ? ' ok' : ''}`, title: e.titel, 'aria-label': e.titel, onclick: () => tun.kamera(e.kamera) }, ik(name, 'ed-ikon gross'), e.bereich === 'kreuzung' ? ik('ampel', 'ed-ikon gross') : null,
+        h('span', { class: 'ed-kachelzeichen' }, v ? '✓' : '–'));
+    };
+    panel.append(h('div', { class: 'ed-kacheln' }, ...s.ergebnis.map(kachel)));
+    const fertig = Z.beschluesse[s.bereich] === s.variante;
+    panel.append(h('div', { class: 'knopfreihe' }, h('span', { class: 'luecke' }), fertig ? h('span', { class: 'status-marke ok' }, `✓ ${ed.uebernahme || 'Übernommen'}`)
+      : h('button', { type: 'button', class: 'haupt', title: 'In die Stadt übernehmen (Enter)', onclick: () => tun.uebernehmen(s.bereich, s.variante) }, ed.uebernahme ? `${ed.uebernahme} in Stadt übernehmen` : 'In Stadt übernehmen')));
+  } else if (s.art === 'schalter') {
+    const b = s.bereich, gezeigt = vorschau[b] || Z.variante(b), v = vorschau[b];
+    const k = (wert, name, wort) => h('button', { type: 'button', class: 'ed-tn gross', 'aria-pressed': String(gezeigt === wert), onclick: () => tun.vorschau(b, wert) }, ik(name), h('span', {}, wort));
+    panel.append(h('div', { class: 'ed-reihe' }, k(s.vorher, ed.vorher[0], ed.vorher[1]), k(s.nachher, ed.nachher[0], ed.nachher[1])));
+    panel.append(h('div', { class: 'knopfreihe' }, h('span', { class: 'luecke' }), statusMarke(b),
+      v && v !== Z.variante(b) ? h('button', { type: 'button', class: 'haupt', title: 'In die Stadt übernehmen (Enter)', onclick: () => tun.uebernehmen(b, v) }, 'In Stadt übernehmen') : null));
+  } else if (s.art === 'wege') {
+    const ABC = ['A', 'B', 'C'];
+    if (wegeGezeigt < ABC.length) {
+      panel.append(h('div', { class: 'ed-reihe' }, h('button', { type: 'button', class: 'ed-tn gross', onclick: () => tun.wegZeigen() }, ik('weg'), h('span', {}, `Weg ${ABC[wegeGezeigt]} zeigen`))));
+    } else {
+      const max = Math.max(...ABC.map((x) => werte.weg(x)));
+      panel.append(h('div', { class: 'ed-wegbalken' }, ...ABC.map((x) => h('div', { class: 'ed-wegzeile', style: `--farbe:${werte.farbe(x)}` }, h('span', { class: 'buchstabe' }, x), ik((optionen[x] || {}).ikon || 'laden'), balken(werte.weg(x) / max, werte.zahl('weg', x))))));
+    }
+  }
+  if (s.art === 'extern' || (s.art === 'bild' && s.link)) panel.append(h('div', { class: 'ed-reihe' }, linkKnopf(s, tun)));
 }

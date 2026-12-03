@@ -7,7 +7,7 @@ import { BEREICHE, BEREICH_IDS, stadtFuer, vorlage, einsetzen, einkaufsweg, eink
 import { befehle, bauauftrag, alleBauauftraege, stadtMcworld, ALLGEMEIN, tp, START, REGIERAUM } from './minecraft-ausgabe.js';
 import { pruefeExport } from './weltleser.js';
 import { Labor, laborAnsicht } from './labor.js';
-import { MODUS_SCHLUESSEL, MODI, modusLesen, modusSpeichern, LATERNEN_KOEPFE, entdeckerTeil, entdeckerLabor, entdeckerRegie, ikon } from './entdecker.js';
+import { MODUS_SCHLUESSEL, MODI, modusLesen, modusSpeichern, LATERNEN_KOEPFE, entdeckerTeil, entdeckerLabor, entdeckerRegie, ikon, setzeEntdeckerZahlen } from './entdecker.js';
 
 const $ = (s) => document.querySelector(s);
 function h(tag, attrs = {}, ...kinder) {
@@ -62,6 +62,14 @@ const ladenTafeln = (v) => LAEDEN[v].map((_, i) => `laden${v}${i}`);
 for (const [k, text] of [['solar', 'Solardach'], ['windrad', 'Windrad'], ['speicher', 'Batteriespeicher'], ['netz', 'Stromnetz']]) TAFELN_ALLE['e_' + k] = { text, pos: ENERGIE_ORTE.tafeln[k] };
 // Entdeckermodus: Leuchtringe über den 16 Laternenköpfen der Hauptstraße (nur Darstellung)
 const RINGE = LATERNEN_KOEPFE.map((pos, i) => { TAFELN_ALLE['ring' + i] = { ring: true, pos }; return 'ring' + i; });
+// Entdeckermodus (Phase 3): Symbol-Tafel an einem vorhandenen Tafelort (oder an einer Position), einmal angelegt
+function symbolTafel(ort, name, buchstabe = null) {
+  const key = `es_${Array.isArray(ort) ? ort.join('_') : ort}_${name}${buchstabe || ''}`;
+  if (!TAFELN_ALLE[key]) TAFELN_ALLE[key] = { ikon: name, pos: Array.isArray(ort) ? ort : TAFELN_ALLE[ort].pos, buchstabe };
+  return key;
+}
+// Anzeigezustände des Entdeckermodus (Phase 3, nur Darstellung): gezeigte Wege (Kurze Wege), gezeigte Zusatzfrage (Bildung)
+let edWege = 0, edFrage = -1;
 // Entdeckermodus, Energiecheck: dieselben Orte wie die Energiecheck-Tafeln, aber als kompaktes Symbol statt Text
 for (const [k, name] of [['solar', 'solar'], ['windrad', 'windrad'], ['speicher', 'batterie'], ['netz', 'mast']]) TAFELN_ALLE['ei_' + k] = { ikon: name, pos: ENERGIE_ORTE.tafeln[k] };
 // Vorschaubilder der Auswahlkarten: nur den Teil der Fläche zeigen, um den es geht
@@ -122,6 +130,7 @@ function verlassen() {
   if (schritt().art === 'labor') { laborStopp(); labor.testZurueck(uhr()); }   // Labor verlassen: Timer und Test sauber beenden
   rundgangStopp();
   rundgang.station = -1;
+  edWege = 0; edFrage = -1;                              // Entdeckermodus: Wege und Zusatzfragen beginnen in jeder Szene neu
 }
 function gehe(m, s = 0, { kamera = true, vonHinten = false } = {}) {
   m = Math.max(0, Math.min(MISSIONEN.length - 1, m));
@@ -348,15 +357,15 @@ function anzeigen() {
   laborEl.hidden = !istLabor;
   if (!istLabor && laborEl.firstChild) { laborStopp(); laborEl.replaceChildren(); }
 
-  if (s.art === 'bild' && s.punkte) { seite.append(...seiteListe(s.seiteTitel || 'Stichpunkte', s.punkte)); seite.hidden = false; }
-  if (s.art === 'bild' && s.link) {
+  if (s.art === 'bild' && s.punkte && !ed) { seite.append(...seiteListe(s.seiteTitel || 'Stichpunkte', s.punkte)); seite.hidden = false; }
+  if (s.art === 'bild' && s.link && !ed) {
     // eigenständiges Programm (z. B. Verkehrstool) in einem neuen Tab; der Konfigurator bleibt auf dieser Szene stehen.
     // Der Rückweg (Tab schließen) steht nur in der Regie, nicht auf der Leinwand.
     reihe.append(h('button', { type: 'button', class: 'haupt gross extern-link', onclick: () => window.open(s.link.href, '_blank') }, s.link.text + ' ↗'));
     panel.append(reihe); panel.hidden = false;
   }
 
-  if (s.art === 'bilanz') {
+  if (s.art === 'bilanz' && !ed) {
     // Entscheidungen der Mission zusammen im Stadtbild – keine Umschalter, keine zweite Ampeldemonstration
     const kacheln = h('div', { class: 'bilanz', style: `--n:${s.ergebnis.length}` });
     for (const e of s.ergebnis) {
@@ -380,7 +389,7 @@ function anzeigen() {
     tafelKeys.push('wohnstrasse', 'kreuzung');
   }
 
-  if (s.auswahl) {
+  if (s.auswahl && !ed) {
     // kompakter Auswahlbereich: zwei Karten, ein Klick wählt und speichert (Priorisierung – das andere bleibt eine Idee)
     const a = s.auswahl, b = a.bereich, gewaehlt = Z.beschluesse[b];
     const karten = h('div', { class: 'karten zwei auswahl', style: '--n:2' });
@@ -456,7 +465,7 @@ function anzeigen() {
     }
   }
 
-  if (s.art === 'loesung') {
+  if (s.art === 'loesung' && !ed) {
     panel.append(h('div', { class: 'loesung-band' }, ...s.punkte.map((p) => h('span', {}, p))));
     const fertig = Z.beschluesse[s.bereich] === s.variante;
     reihe.append(fertig ? h('span', { class: 'hinweis' }, 'Der grüne Natur-Abenteuerspielplatz ist in unserer Stadt.') : h('span', { class: 'luecke' }));
@@ -464,7 +473,7 @@ function anzeigen() {
     panel.append(reihe); panel.hidden = false;
   }
 
-  if (s.art === 'regen') {
+  if (s.art === 'regen' && !ed) {
     seite.append(...seiteListe('Was passiert mit dem Regen?', s.punkte, 'Vereinfachtes Modell · Zeit gerafft · ohne Mengen'));
     seite.hidden = false;
     reihe.append(
@@ -490,14 +499,14 @@ function anzeigen() {
     if (s.material) { seite.append(h('h2', {}, 'Material und Klima'), h('div', { class: 'material' }, ...s.material.map(([t, x]) => h('div', {}, h('b', {}, t), x)))); seite.hidden = false; }
   }
 
-  if (s.art === 'extern') {
+  if (s.art === 'extern' && !ed) {
     if (s.kette) panel.append(h('div', { class: 'kette' }, ...s.kette.flatMap((t, i) => [i ? h('i', {}, '→') : null, h('span', {}, t)])));
     panel.append(h('div', { class: 'live' }, h('span', { class: 'punkt' }), h('div', {}, h('b', {}, 'Jetzt live'), h('span', {}, s.live)),
       s.link ? h('button', { type: 'button', class: 'haupt', onclick: () => window.open(s.link.href, '_blank') }, s.link.text + ' ↗') : h('span')));
     panel.hidden = false;
   }
 
-  if (s.art === 'wege') {
+  if (s.art === 'wege' && !ed) {
     const liste = h('div', { class: 'wegliste gross' });
     for (const v of ['A', 'B', 'C']) {
       const w = weg(v);
@@ -538,11 +547,26 @@ function anzeigen() {
   // Entdeckermodus (Technik): eigenes, vereinfachtes Bedienfeld – dieselben Handlungen wie im Standard
   if (ed && !istLabor) {
     entdeckerTeil({ s, ed, panel, seite, Z, vorschau, nacht, energieStufe, statusMarke,
-      tun: { nacht: (an) => { nachtSetzen(an); anzeigen(); }, vorschau: vorschauSetzen, uebernehmen, energie: energieSetzen } });
+      // Phase 3: Vorschaubilder, Modellwerte und Anzeigezustände aus diesem Modul – Berechnungen bleiben hier unverändert
+      bild: (b, v) => kartenBild(b, v), regen: { an: regenAn, modus: regenModus }, wegeGezeigt: edWege, frageNr: edFrage,
+      werte: { flaeche: (v) => bebauteFlaeche(v), weg: (v) => wegLaenge(v), farbe: (v) => BUCHSTABEN_FARBE[v],
+        zahl: (art, v) => (art === 'flaeche' ? `${bebauteFlaeche(v)} Felder` : meterText(v)) },
+      tun: { nacht: (an) => { nachtSetzen(an); anzeigen(); }, vorschau: vorschauSetzen, uebernehmen, energie: energieSetzen,
+        regen: regenSetzen, auswahl: auswahlSetzen, kamera: kameraZeigen, oeffnen: (href) => window.open(href, '_blank'),
+        wegZeigen: () => { edWege = Math.min(3, edWege + 1); anzeigen(); }, frage: () => { edFrage = edFrage + 1 < (ed.fragen || []).length ? edFrage + 1 : -1; anzeigen(); } } });
     panel.hidden = !panel.childElementCount;
-    seite.hidden = !seite.childElementCount;      // Energiecheck: große Energiegrafik rechts neben der (schmaleren) 3D-Bühne
+    seite.hidden = !seite.childElementCount;      // Energiecheck/Regen: große Grafik rechts neben der (schmaleren) 3D-Bühne
     if (ed.leuchtringe && (sollStand().laternen === 'immer' || nacht)) tafelKeys.push(...RINGE);
     if (s.art === 'energie') { if (energieStufe >= 1) tafelKeys.push('ei_solar', 'ei_windrad'); if (energieStufe >= 2) tafelKeys.push('ei_speicher', 'ei_netz'); }
+    // Symbole statt Textschilder: [Ort (Tafelname oder Position), Symbol]; Ladenziele A/B/C behalten ihre Buchstaben
+    if (ed.symbole) { tafelKeys.length = 0; tafelKeys.push(...ed.symbole.map(([ort, name, b]) => symbolTafel(ort, name, b))); }
+    if (s.art === 'wege') for (const v of ['A', 'B', 'C'].slice(0, edWege)) { const w = weg(v); if (w) wege.push({ punkte: w, farbe: BUCHSTABEN_FARBE[v], start: WEISS, breit: true }); }
+    if (s.art === 'wahl' && s.wege) {
+      const v = vorschau[s.bereich] || Z.beschluesse[s.bereich];
+      if (v) for (const w of alleWege(v)) wege.push({ punkte: w.punkte, farbe: BUCHSTABEN_FARBE[v], start: WEISS, breit: true });
+      if (v) tafelKeys.push(...ladenTafeln(v));
+    }
+    if (s.art === 'bild' && s.auswahl) { const t = s.auswahl.optionen.find((o) => o.v === Z.variante(s.auswahl.bereich)); if (t && t.tafel) tafelKeys.push(symbolTafel(t.tafel, t.v === 'B' ? 'flugtaxi' : 'schwebebahn')); }
   }
 
   if (istLabor) {
@@ -644,7 +668,7 @@ function tafelnSetzen(keys) {
     const t = TAFELN_ALLE[k];
     let el;
     if (t.ring) el = h('div', { class: 'leuchtring' });           // Entdeckermodus: Laterne leuchtet
-    else if (t.ikon) el = h('div', { class: 'tafel ed-tafelikon', html: ikon(t.ikon) });   // Entdeckermodus: Symbol statt Text
+    else if (t.ikon) el = h('div', { class: 'tafel ed-tafelikon' }, t.buchstabe ? h('span', { class: 'b', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, t.buchstabe) : null, h('span', { class: 'i', html: ikon(t.ikon) }));   // Entdeckermodus: Symbol statt Text
     else if (t.ziel && !t.name) el = h('div', { class: 'tafel ziel', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}`, title: t.titel || null }, t.buchstabe);
     else if (t.ziel) el = h('div', { class: 'tafel ziel mitname', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, h('span', { class: 'b' }, t.buchstabe), t.text);
     else el = h('div', { class: `tafel ${t.gross ? 'gross' : ''}` }, t.buchstabe ? h('span', { class: 'b', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, t.buchstabe) : null, t.text);
@@ -738,7 +762,7 @@ function regieDarstellung() {
   return [h('h3', {}, 'Darstellung'), h('div', { class: 'reihe wahlreihe' }, knopf('standard'), knopf('entdecker'), zurTechnik),
     h('p', { class: 'stand' }, h('b', {}, `Aktiv: ${MODI[modus]}. `), modusBereit ? 'Zum Umschalten noch einmal klicken („Bestätigen“). ' : '',
       modus === 'entdecker'
-        ? 'Vereinfacht ist nur Mission Technik (Pilot) – die anderen Missionen erscheinen wie im Standard.'
+        ? 'Vereinfacht sind alle Missionen von Natur bis Bildung; Start und Finale erscheinen wie im Standard.'
         : 'Standard ist die Voreinstellung. Umschalten ändert nur die Darstellung – Beschlüsse, Programm und Stadt bleiben erhalten.')];
 }
 
@@ -876,7 +900,7 @@ async function start() {
   }
   const naechstes = () => { const x = vorbereiten.shift(); if (!x) return; bildFuer(...x); setTimeout(naechstes, 60); };
   setTimeout(naechstes, 800);
-  window.__stadt = { Z, ansicht: () => ansicht, welt: () => welt, gehe, weiter, zurueck, uebernehmen, vorschauSetzen, sollStand, angezeigt, pos: () => ({ ...pos }), vorschau: () => ({ ...vorschau }), nachtSetzen, neuBeginnen, resetMission, aktion, wegLaenge, alleWege, station, tafeln: () => tafelEls.map((t) => t.el.textContent), weltErstellen, exportStand: () => exportStand, sollStand, kameraKey: () => kameraKey, energieSetzen, energieStufe: () => energieStufe, auswahlSetzen, labor, laborLaeuft: () => !!laborTimer, modus: () => modus, modusSetzen };
+  window.__stadt = { Z, ansicht: () => ansicht, welt: () => welt, gehe, weiter, zurueck, uebernehmen, vorschauSetzen, sollStand, angezeigt, pos: () => ({ ...pos }), vorschau: () => ({ ...vorschau }), nachtSetzen, neuBeginnen, resetMission, aktion, wegLaenge, alleWege, station, tafeln: () => tafelEls.map((t) => t.el.textContent), weltErstellen, exportStand: () => exportStand, sollStand, kameraKey: () => kameraKey, energieSetzen, energieStufe: () => energieStufe, auswahlSetzen, labor, laborLaeuft: () => !!laborTimer, modus: () => modus, modusSetzen, edZustand: () => ({ wege: edWege, frage: edFrage }), edZahlen: (an) => { setzeEntdeckerZahlen(an); anzeigen(); } };
   window.__stadtOk = true;
 }
 start().catch((e) => {

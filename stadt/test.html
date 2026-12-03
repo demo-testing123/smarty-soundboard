@@ -1078,15 +1078,30 @@ try {
     pruefe('Energiecheck-Anordnung: 3D-Stadt links ganz im Bild, große Energiegrafik rechts daneben (mind. 45 % der Breite, 55 % der Bühnenhöhe), Gebäude-Symbole statt Text ohne Überlagerung, vier Zustände unten; danach wieder normale Seitenleiste',
       layOk && ohneInfos && standardSeite, lay.join(' · ') + ` · Infos-Schalter aus ${ohneInfos}`);
 
-    // 8 · Lesbarkeit und Platz: alle Technik-Ansichten in 16:9 ohne Überlauf, große Schrift, keine Bedienwörter, 3D-Bühne frei
-    const faelle = [[0], [1], [2], [3], [4, 0], [4, 1], [4, 2], [4, 3]], probleme = [], funde = [];
+    // 8 · Lesbarkeit und Platz: alle Entdecker-Ansichten (Technik und Phase 3, mit ihren Zuständen) in 16:9 ohne Überlauf,
+    //     große Schrift, keine Bedienwörter, 3D-Bühne frei – die Liste kommt aus daten.js
+    const P3 = []; MISSIONEN.forEach((m, mi) => m.schritte.forEach((st, si) => { if (st.entdecker && m.id !== 'technik') P3.push([mi, si, st]); }));
+    const tn2 = (re) => [...doc().querySelectorAll('#panel .ed-tn')].find((b) => re.test(b.textContent));
+    const faelle = [[2, 0], [2, 1, 'labor'], [2, 2], [2, 3], [2, 4, 0], [2, 4, 1], [2, 4, 2], [2, 4, 3]], probleme = [], funde = [];
+    for (const [mi, si, st] of P3) {
+      faelle.push([mi, si]);
+      if (st.art === 'regen') faelle.push([mi, si, 'regen:grau'], [mi, si, 'regen:gruen']);
+      if (st.art === 'wege') faelle.push([mi, si, 'wege']);
+      if (st.fragen) faelle.push([mi, si, 'frage']);
+      if (st.art === 'wahl') faelle.push([mi, si, 'vorschau']);
+    }
     let kleinste = 99;
-    for (const [s2, stf] of faelle) {
-      D.gehe(2, s2); if (stf != null) D.energieSetzen(stf);
-      if (s2 === 1) { for (let i = 0; i < 4; i++) doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true })); doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'b', bubbles: true })); }
+    for (const [mi, si, z] of faelle) {
+      D.gehe(mi, si); if (typeof z === 'number') D.energieSetzen(z);
+      if (z === 'labor') { for (let i = 0; i < 4; i++) doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true })); doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'b', bubbles: true })); }
+      if (z === 'regen:grau' || z === 'regen:gruen') { tn2(z === 'regen:grau' ? /Stein/ : /Grün/).click(); await warte(20); tn2(/Regen/)?.click(); }
+      if (z === 'wege') for (let i = 0; i < 3; i++) { tn2(/Weg . zeigen/)?.click(); await warte(20); }
+      if (z === 'frage') doc().querySelector('.ed-frageknopf')?.click();
+      if (z === 'vorschau') { const st2 = MISSIONEN[mi].schritte[si]; D.vorschauSetzen(st2.bereich, st2.optionen[st2.optionen.length - 1].v); }
       await warte(120);
-      const cqh = doc().querySelector('#buehne').clientHeight / 100, name = `2.${s2}${stf != null ? '·' + (stf + 1) : ''}`;   // Layoutmaß (der Testrahmen ist verkleinert dargestellt)
-      for (const sel2 of ['#hero', '#panel', '.fuss', '.labor-karte', '.prog', '.labor-steuerung', '#seite', '.ed-stufen', '.ed-wahl']) for (const el of doc().querySelectorAll(sel2)) {
+      const cqh = doc().querySelector('#buehne').clientHeight / 100, name = `${mi}.${si}${z != null ? '·' + (typeof z === 'number' ? z + 1 : z) : ''}`;   // Layoutmaß (der Testrahmen ist verkleinert dargestellt)
+      const s2 = mi === 2 ? si : -1;
+      for (const sel2 of ['#hero', '#panel', '.fuss', '.labor-karte', '.prog', '.labor-steuerung', '#seite', '.ed-stufen', '.ed-wahl', '.ed-symbole', '.ed-kacheln', '.ed-wegbalken', '.ed-fragen']) for (const el of doc().querySelectorAll(sel2)) {
         if (el.hidden || el.closest('[hidden]')) continue;
         if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) probleme.push(`${name} ${sel2}`);
       }
@@ -1101,8 +1116,154 @@ try {
       const szHoch = doc().querySelector('#szene').clientHeight;
       if (s2 !== 1 && szHoch < 30 * cqh) probleme.push(`${name} 3D-Bühne nur ${(szHoch / cqh).toFixed(0)} cqh hoch`);
     }
-    pruefe('Lesbarkeit in 16:9: alle Technik-Ansichten im Entdeckermodus ohne Überlauf, kleinste Schrift auf der Leinwand ≥ 1,8 % der Bühnenhöhe, keine Bedienwörter, 3D-Bühne frei und groß genug',
+    pruefe('Lesbarkeit in 16:9: alle Entdecker-Ansichten (Technik und Phase 3, mit Zuständen) ohne Überlauf, kleinste Schrift auf der Leinwand ≥ 1,8 % der Bühnenhöhe, keine Bedienwörter, 3D-Bühne frei und groß genug',
       probleme.length === 0 && funde.length === 0 && kleinste >= 1.79, [...probleme, ...funde].join(' · ') || `${faelle.length} Ansichten · kleinste Schrift ${kleinste.toFixed(2)} cqh`);
+
+    // 13 · Phase 3 – jede Szene der Missionen Natur bis Bildung: Frage als Titel, Symbole statt Textschilder, keine Listen
+    const p3fehler = [];
+    for (const [mi, si, st] of P3) {
+      D.gehe(mi, si); await warte(60);
+      const nm = `${mi}.${si}`;
+      if (doc().querySelector('#titel').textContent !== st.entdecker.titel) p3fehler.push(`${nm} Titel`);
+      if (doc().querySelector('#fussnote').textContent) p3fehler.push(`${nm} Fußtext`);
+      if (!doc().querySelector('#seite').hidden && st.art !== 'regen') p3fehler.push(`${nm} Seitenleiste`);
+      const textTafeln = [...doc().querySelectorAll('#tafeln .tafel')].filter((t) => !t.classList.contains('ed-tafelikon') && !t.classList.contains('ziel'));
+      if (textTafeln.length) p3fehler.push(`${nm} Textschilder ${textTafeln.map((t) => t.textContent).join('/')}`);
+      if (doc().querySelector('#panel .karten, #panel .loesung-band, #panel .wegliste, #panel .bilanz, #panel .live, #panel .handel')) p3fehler.push(`${nm} Standard-Bedienfeld`);
+    }
+    pruefe('Phase 3 – alle Szenen Natur bis Bildung im Entdeckermodus: kurze Frage als Titel, kein Fußtext, keine Stichpunktlisten, Symbole statt Textschilder, eigenes Bedienfeld',
+      P3.length > 0 && p3fehler.length === 0, p3fehler.join(' · ') || `${P3.length} Szenen`);
+
+    // 14 · Phase 3 – Bildkarten aller Abstimmungen und Auswahlen
+    const kf = []; let kAnzahl = 0;
+    for (const [mi, si, st] of P3.filter(([, , x]) => x.art === 'wahl' || x.auswahl)) {
+      D.gehe(mi, si); await warte(60); kAnzahl++;
+      const opts = st.auswahl ? st.auswahl.optionen : st.optionen, b2 = st.auswahl ? st.auswahl.bereich : st.bereich, nm = `${mi}.${si}`;
+      const karten = () => [...doc().querySelectorAll('#panel .ed-karte')];
+      if (karten().length !== opts.length) { kf.push(`${nm} ${karten().length} Karten`); continue; }
+      const r = karten().map((k) => k.getBoundingClientRect());
+      if (r.some((x) => Math.abs(x.width - r[0].width) > 1 || Math.abs(x.height - r[0].height) > 1)) kf.push(`${nm} ungleich groß`);
+      const farben = karten().map((k) => win().getComputedStyle(k.querySelector('.buchstabe')).backgroundColor + win().getComputedStyle(k).borderTopColor);
+      if (!karten().some((k) => k.getAttribute('aria-pressed') === 'true') && new Set(farben).size !== 1) kf.push(`${nm} nicht neutral`);
+      if (!karten().every((k) => k.querySelector('.ed-bild img, .ed-bild svg'))) kf.push(`${nm} ohne Bild`);
+      const letzte = opts[opts.length - 1];
+      karten()[opts.length - 1].click(); await warte(40);
+      if (st.auswahl) { if (D.Z.beschluesse[b2] !== letzte.v || !karten()[opts.length - 1].classList.contains('beschluss')) kf.push(`${nm} Auswahl`); }
+      else {
+        if (D.vorschau()[b2] !== letzte.v || D.angezeigt[b2] !== letzte.v) kf.push(`${nm} Vorschau`);
+        const ueb = [...doc().querySelectorAll('#panel button')].find((x) => /In Stadt übernehmen/.test(x.textContent));
+        if (st.denkimpuls) { if (ueb) kf.push(`${nm} Diskussionsbild mit Übernahme`); if (D.Z.beschluesse[b2] === letzte.v) kf.push(`${nm} Diskussionsbild gespeichert`); }
+        else {
+          ueb?.click(); await warte(40);
+          const gesp = JSON.parse(win().localStorage.getItem('sis-stadtkonfigurator-v1-test') || '{}').beschluesse || {};
+          if (D.Z.beschluesse[b2] !== letzte.v || gesp[b2] !== letzte.v || !karten()[opts.length - 1].classList.contains('beschluss')) kf.push(`${nm} Übernahme`);
+        }
+      }
+      // Haken der gewählten Karte sitzt im Bild – überdeckt weder Titel noch Balken (gilt so für jede Karte, gleicher Aufbau)
+      const gew = karten().find((k) => k.classList.contains('beschluss'));
+      if (gew) {
+        const hk = gew.querySelector('.ed-haken').getBoundingClientRect(), bi = gew.querySelector('.ed-bild').getBoundingClientRect();
+        const schneidet = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+        if (hk.bottom > bi.bottom + 1 || [...gew.querySelectorAll('.ed-titelzeile, .ed-balken')].some((e) => schneidet(hk, e.getBoundingClientRect()))) kf.push(`${nm} Haken überdeckt Titel`);
+      }
+    }
+    pruefe('Phase 3 – Bildkarten: je Option eine gleich große, gleich gestaltete Karte mit Vorschaubild; Vorschau, Übernahme und Ein-Klick-Auswahl speichern denselben Beschluss wie im Standard; Diskussionsbilder werden nicht gebaut; der Haken überdeckt keinen Titel',
+      kAnzahl > 0 && kf.length === 0, kf.join(' · ') || `${kAnzahl} Abstimmungen/Auswahlen`);
+
+    // 15 · Natur: Lösung baut den grünen Platz; Starkregen Stein/Grün mit großer Erklärgrafik; 3D-Regen wie im Standard
+    if (P3.some(([mi]) => mi === 1)) {
+      D.gehe(1, 2); await warte(40);
+      [...doc().querySelectorAll('#panel button')].find((x) => /In Stadt übernehmen/.test(x.textContent))?.click(); await warte(40);
+      const loesung = D.Z.beschluesse.spielplatz === 'gruen' && /✓/.test(doc().querySelector('#panel').textContent) && doc().querySelectorAll('#panel .ed-symbol').length === 4;
+      D.gehe(1, 3); await warte(60);
+      const g = () => doc().querySelector('#seite .ed-regenbild')?.getAttribute('class') || '-';
+      tn2(/Stein/).click(); await warte(40); const r1 = g(), a1 = D.angezeigt.spielplatz;
+      tn2(/Regen/).click(); await warte(40); const r2 = g(), q2 = D.ansicht().regen?.modus;
+      tn2(/Grün/).click(); await warte(40); const r3 = g(), a3 = D.angezeigt.spielplatz, q3 = D.ansicht().regen?.modus;
+      tn2(/Stopp/).click(); await warte(40); const q4 = D.ansicht().regen?.modus;
+      const link = [...doc().querySelectorAll('#panel button')].some((x) => /Natur-Simulation öffnen/.test(x.textContent));
+      D.gehe(1, 4); await warte(40); const sym4 = doc().querySelectorAll('#tafeln .ed-tafelikon').length;
+      pruefe('Natur: „Beides zusammen“ baut den grünen Platz; Starkregen: Stein/Grün schalten die Fläche wie im Standard, Regen startet die vorhandene 3D-Animation, die große Erklärgrafik rahmt die gezeigte Fläche ein; Knopf zur Natur-Simulation bleibt; Abschluss mit Symbolen',
+        loesung && /grau/.test(r1) && !/ an/.test(r1) && a1 === 'grau' && /grau an/.test(r2) && q2 === 'grau' && /gruen an/.test(r3) && a3 === 'gruen' && q3 === 'gruen' && !q4 && link && sym4 === 3,
+        `Lösung ${loesung} · ${r1}/${a1} → ${r2}/${q2} → ${r3}/${a3}/${q3} → Stopp ${q4} · Link ${link} · Symbole ${sym4}`);
+    }
+    // 16 · Mobilität: Knopf zur Verkehrssimulation bleibt; Ergebnis mit drei Kacheln, Übernahme der Busanmeldung wie im Standard
+    if (P3.some(([mi]) => mi === 3)) {
+      D.gehe(3, 2); await warte(40);
+      const vlink = [...doc().querySelectorAll('#panel button')].some((x) => /Verkehrssimulation öffnen/.test(x.textContent)) && doc().querySelectorAll('#panel .ed-symbol').length === 2;
+      const zukVorher = D.Z.beschluesse.zukunft; if (zukVorher) D.Z.zuruecksetzenBereich('zukunft');   // offen machen, am Ende wiederherstellen
+      D.gehe(3, 4); await warte(60);
+      const kacheln = [...doc().querySelectorAll('#panel .ed-kachel')];
+      // noch nicht entschieden (Zukunft 2050 offen): Fragezeichen, nicht das Symbol einer Wahlmöglichkeit; nach der Wahl deren Symbol
+      const ikonZukunft = () => doc().querySelectorAll('#panel .ed-kachel')[2]?.querySelector('[data-ikon]')?.dataset.ikon;
+      const offen = !D.Z.beschluesse.zukunft && ikonZukunft() === 'frage' && /–/.test(kacheln[2]?.textContent);
+      kacheln[1]?.click(); await warte(30); const flug = D.kameraKey() === 'kreuzung';
+      [...doc().querySelectorAll('#panel button')].find((x) => /Busanmeldung in Stadt übernehmen/.test(x.textContent))?.click(); await warte(40);
+      const bus = D.Z.beschluesse.kreuzung === 'bus' && /✓ Busanmeldung/.test(doc().querySelector('#panel').textContent) && doc().querySelectorAll('#panel .ed-kachel.ok').length >= 2;
+      D.auswahlSetzen('zukunft', 'B'); await warte(40); const zukB = ikonZukunft() === 'flugtaxi';
+      D.auswahlSetzen('zukunft', 'A'); await warte(40); const zukA = ikonZukunft() === 'schwebebahn';
+      if (zukVorher) D.uebernehmen('zukunft', zukVorher); else D.Z.zuruecksetzenBereich('zukunft');
+      const offenOk = offen && zukA && zukB;
+      pruefe('Mobilität: Bus-Szene mit Symbolen Bus/Ampel und dem Knopf zur Verkehrssimulation; Ergebnis mit drei Kacheln (offene Wahl mit Fragezeichen, Klick fliegt dorthin), „Busanmeldung in Stadt übernehmen“ wie im Standard',
+        vlink && kacheln.length === 3 && offenOk && flug && bus, `Link ${vlink} · ${kacheln.length} Kacheln · offen mit Fragezeichen ${offen}, gewählt mit Symbol ${zukA && zukB} · Flug ${flug} · Bus ${bus}`);
+    }
+    // 17 · Wohnen: sechs Familien; bebaute Fläche als proportionale Balken aus dem Modell (Zahlen erst per Regie); Aufstocken
+    if (P3.some(([mi]) => mi === 4)) {
+      D.gehe(4, 0); await warte(40);
+      const fam = doc().querySelectorAll('#panel .ed-symbol').length === 6 && [...doc().querySelectorAll('#panel button')].some((x) => /Wohnsimulator öffnen/.test(x.textContent));
+      D.gehe(4, 1); await warte(60);
+      const breiten = () => [...doc().querySelectorAll('#panel .ed-balken i')].map((x) => x.getBoundingClientRect().width);
+      const bw = breiten(), soll = ['A', 'B', 'C'].map((v) => M.bebauteFlaeche(v));
+      const prop = bw.length === 3 && soll.every((f, k) => Math.abs(bw[k] / bw[0] - f / soll[0]) < 0.03);
+      const ohneZahl = !/Felder|\d/.test([...doc().querySelectorAll('#panel .ed-balken')].map((x) => x.textContent).join(''));
+      D.aktion('regie'); await warte(30);
+      [...doc().querySelectorAll('#regie .wahlreihe button')].find((x) => x.textContent === 'Ein')?.click(); await warte(40);
+      const mitZahl = [...doc().querySelectorAll('#panel .ed-balken b')].map((x) => x.textContent).join('|');
+      [...doc().querySelectorAll('#regie .wahlreihe button')].find((x) => x.textContent === 'Aus')?.click(); await warte(30);
+      D.aktion('regie');
+      D.gehe(4, 2); await warte(40);
+      const holz = [...doc().querySelectorAll('#panel .ed-tn')].find((x) => /Haus \+ Holz/.test(x.textContent));
+      holz?.click(); await warte(40);
+      const vorschauHolz = D.vorschau().aufstocken === 'holz' && D.angezeigt.aufstocken === 'holz';
+      [...doc().querySelectorAll('#panel button')].find((x) => /In Stadt übernehmen/.test(x.textContent))?.click(); await warte(40);
+      const auf = D.Z.beschluesse.aufstocken === 'holz' && !doc().querySelector('#seite:not([hidden]) .material');
+      pruefe('Wohnen: sechs Familiensymbole und Knopf zum Wohnsimulator; bebaute Fläche als proportionale Balken aus dem Modell (294 : 196 : 98), Zahlen nur per Regie; Aufstocken mit großen Knöpfen „Haus“ / „Haus + Holz“, Übernahme wie im Standard, Materialtexte in der Regie',
+        fam && prop && ohneZahl && mitZahl === `${soll[0]} Felder|${soll[1]} Felder|${soll[2]} Felder` && vorschauHolz && auf,
+        `Familien ${fam} · Balken ${bw.map((x) => x.toFixed(0)).join(':')} (Modell ${soll.join(':')}) · ohne Zahl ${ohneZahl} · mit Zahl „${mitZahl}“ · Aufstocken ${vorschauHolz}/${auf}`);
+    }
+    // 18 · Kurze Wege: erst schätzen, dann Weg für Weg (dieselben Wege), Balken proportional zu den gemessenen Wegen
+    if (P3.some(([mi]) => mi === 5)) {
+      D.gehe(5, 0); await warte(60);
+      const wegeIn3D = () => D.ansicht().wege.children.length;
+      const start = D.edZustand().wege === 0 && wegeIn3D() === 0 && doc().querySelectorAll('#tafeln .ed-tafelikon').length === 4 && [...doc().querySelectorAll('#tafeln .ed-tafelikon .b')].map((x) => x.textContent).join('') === 'ABC';
+      const stufen = [];
+      for (let i = 0; i < 3; i++) { tn2(/Weg . zeigen/).click(); await warte(40); stufen.push(wegeIn3D()); }
+      const nacheinander = stufen[0] > 0 && stufen[1] > stufen[0] && stufen[2] > stufen[1] && D.edZustand().wege === 3 && !tn2(/Weg . zeigen/);
+      const bw = [...doc().querySelectorAll('#panel .ed-wegbalken .ed-balken i')].map((x) => x.getBoundingClientRect().width), soll = ['A', 'B', 'C'].map((v) => D.wegLaenge(v));
+      const prop = bw.length === 3 && soll.every((f, k) => Math.abs(bw[k] / bw[0] - f / soll[0]) < 0.03);
+      const ohneZahl = !/m\b|\d/.test(doc().querySelector('#panel .ed-wegbalken').textContent);
+      D.edZahlen(true); await warte(30); const meter = [...doc().querySelectorAll('#panel .ed-wegbalken b')].map((x) => x.textContent).join('|'); D.edZahlen(false);
+      D.gehe(5, 1); D.gehe(5, 0); await warte(40); const neu0 = D.edZustand().wege === 0 && wegeIn3D() === 0;
+      D.gehe(5, 1); await warte(40); D.vorschauSetzen('einkaufen', 'C'); await warte(40);
+      const wahlWege = wegeIn3D() > 0 && doc().querySelectorAll('#panel .ed-karte .ed-balken').length === 3;
+      pruefe('Kurze Wege: Haus und Läden als Symbole (A/B/C), erst schätzen (keine Wege), dann Weg A, B, C nacheinander; Balken proportional zu den gemessenen Wegen, Meter nur per Regie; in jeder Szene neu; Abstimmung mit Wegen von allen Häusern wie im Standard',
+        start && nacheinander && prop && ohneZahl && meter === `${soll.map((f) => `${(f * 10).toLocaleString('de-DE')} m`).join('|')}` && neu0 && wahlWege,
+        `Start ${start} · 3D-Teile ${stufen.join('→')} · Balken ${bw.map((x) => x.toFixed(0)).join(':')} (Modell ${soll.join(':')} Felder) · ohne Zahl ${ohneZahl} · „${meter}“ · neu ${neu0} · Wahl ${wahlWege}`);
+    }
+    // 19 · Bildung: Orte mit Symbolen; fünf Zusatzfragen nur bei Bedarf und einzeln
+    if (P3.some(([mi]) => mi === 6)) {
+      D.gehe(6, 0); await warte(40);
+      const orte = [...doc().querySelectorAll('#tafeln .ed-tafelikon svg')].map((x) => x.getAttribute('class')).join(' ');
+      const orteOk = /schultasche/.test(orte) && /werkzeug/.test(orte) && /basteln/.test(orte) && doc().querySelector('#seite').hidden;
+      D.gehe(6, 1); await warte(40);
+      const frage = () => doc().querySelector('#panel .ed-frage b')?.textContent || '–';
+      const folge = [frage()];
+      for (let i = 0; i < 6; i++) { doc().querySelector('.ed-frageknopf').click(); await warte(30); folge.push(frage()); }
+      const soll = ['–', 'Wann ist offen?', 'Wer hilft uns?', 'Kommt jeder hinein?', 'Kostet es Geld?', 'Auch ohne Handy?', '–'];
+      D.gehe(6, 0); D.gehe(6, 1); await warte(30); const wiederAus = frage() === '–' && D.edZustand().frage === -1;
+      pruefe('Bildung: Schule, Bahnhof und Treffpunkt mit Symbolen (Schultasche, Werkzeug, Basteln); die fünf Zusatzfragen erst auf Knopfdruck, einzeln mit Symbol, nach der letzten wieder aus; beim Szenenwechsel zurückgesetzt',
+        orteOk && folge.join('|') === soll.join('|') && wiederAus, `Orte ${orteOk} · ${folge.join(' → ')} · zurückgesetzt ${wiederAus}`);
+    }
 
     // 9 · Moduswechsel zehnmal: nichts wird zurückgesetzt
     L.neu(win().performance.now()); D.gehe(1, 2); D.uebernehmen('spielplatz', 'gruen'); D.gehe(2, 1); await warte(40);
@@ -1115,21 +1276,29 @@ try {
     pruefe('Moduswechsel zehnmal hin und her (mitten im Labor): Beschlüsse, Position, Calliope-Programm (2 Bausteine, 7 Sekunden), Stadtzustand und Speicher bleiben unverändert',
       wechsel.every(Boolean) && JSON.stringify(vor) === JSON.stringify(nach) && L.stufe === 2 && L.sekunden === 7, `${wechsel.map(Number).join('')} · ${JSON.stringify(vor) === JSON.stringify(nach) ? 'alles gleich' : 'GEÄNDERT'}`);
 
-    // 10 · Entdeckermodus ändert nur Mission Technik; „Neu beginnen“ behält die Darstellung
+    // 10 · Entdeckermodus ändert genau die Szenen mit Entdecker-Darstellung; Start und Finale wie im Standard
     if (D.modus() !== 'entdecker') D.modusSetzen('entdecker');
     const ent = await standardAnsicht(win(), warte);
-    const andere = abweichend(ent, (k) => !k.startsWith('2.')), technik = Object.keys(REF).filter((k) => k.startsWith('2.'));
-    pruefe('Entdeckermodus ändert nur Mission Technik: alle anderen Missionen und Szenen erscheinen exakt wie im Standard; „Neu beginnen“ behält die gewählte Darstellung',
-      andere.length === 0 && technik.every((k) => ent[k] !== REF[k]) && D.modus() === 'entdecker', andere.join(' · ') || `${Object.keys(REF).length - technik.length} Ansichten anderer Missionen gleich, ${technik.length} Technik-Ansichten vereinfacht`);
+    const mitEd = (k) => { const [mi, si] = k.split(' ')[0].split('.').map(Number); return !!MISSIONEN[mi].schritte[si].entdecker; };
+    const andere = abweichend(ent, (k) => !mitEd(k)), vereinfacht = Object.keys(REF).filter(mitEd);
+    pruefe('Entdeckermodus ändert genau die Szenen mit Entdecker-Darstellung; alle übrigen (Start, Finale) exakt wie im Standard; „Neu beginnen“ behält die gewählte Darstellung',
+      andere.length === 0 && vereinfacht.every((k) => ent[k] !== REF[k]) && D.modus() === 'entdecker', andere.join(' · ') || `${Object.keys(REF).length - vereinfacht.length} Ansichten wie im Standard, ${vereinfacht.length} vereinfacht`);
 
-    // 11 · Minecraft-Export: unabhängig von der Darstellung
-    D.gehe(1, 2); D.uebernehmen('spielplatz', 'gruen'); D.gehe(2, 2); D.vorschauSetzen('laternen', 'sensor'); D.uebernehmen('laternen', 'sensor');
+    // 11 · Minecraft-Export und Stadtzustand: unabhängig von der Darstellung – mit allen neun Beschlüssen, Inhalte verglichen
+    const alleBeschl = { spielplatz: 'gruen', laternen: 'sensor', parken: 'C', kreuzung: 'bus', zukunft: 'A', wohnen: 'B', aufstocken: 'holz', einkaufen: 'C', bildung: 'B' };
+    for (const [b2, v2] of Object.entries(alleBeschl)) D.uebernehmen(b2, v2);
+    D.gehe(7, 0); await warte(60);
+    const weltE = D.welt().daten.slice(), angE = JSON.stringify(D.angezeigt);
     const xE = await D.weltErstellen({ laden: false });
-    D.modusSetzen('standard'); await warte(30);
+    D.modusSetzen('standard'); await warte(60);
+    const stadtGleich = D.welt().daten.every((v, k) => v === weltE[k]) && JSON.stringify(D.angezeigt) === angE;
     const xS = await D.weltErstellen({ laden: false });
-    pruefe('Minecraft-Export im Entdeckermodus: gleiche Beschlüsse, gleiche Prüfung, gleiche Dateigröße wie im Standard',
-      // Der Weltname enthält die Uhrzeit: wechselt dazwischen die Minute, darf die gepackte Datei um wenige Bytes abweichen
-      xE.pruefung.ok && xS.pruefung.ok && JSON.stringify(xE.beschluesse) === JSON.stringify(xS.beschluesse) && (xE.name === xS.name ? xE.groesse === xS.groesse : Math.abs(xE.groesse - xS.groesse) < 64) && JSON.stringify(xE.pruefung.punkte) === JSON.stringify(xS.pruefung.punkte), `${xE.groesse} / ${xS.groesse} Bytes`);
+    const dE = (await unzip(xE.daten)).dateien, dS = (await unzip(xS.daten)).dateien;
+    const namen = [...new Set([...Object.keys(dE), ...Object.keys(dS)])].sort(), mitName = ['level.dat', 'levelname.txt'];
+    const anders = namen.filter((n) => !mitName.includes(n) && (!dE[n] || !dS[n] || dE[n].length !== dS[n].length || dE[n].some((x, i) => x !== dS[n][i])));
+    pruefe('Minecraft-Export mit allen neun Beschlüssen in beiden Darstellungen: Inhalte Datei für Datei gleich (Weltdatenbank mit Modellen, Bewohnern, Tieren, Möbeln; nur Weltname/Zeit in level.dat ausgenommen), beide Prüfungen bestanden; Stadtzustand gleich',
+      xE.pruefung.ok && xS.pruefung.ok && anders.length === 0 && namen.length > 2 && stadtGleich && JSON.stringify(xE.beschluesse) === JSON.stringify(alleBeschl) && JSON.stringify(xS.beschluesse) === JSON.stringify(alleBeschl),
+      anders.join(', ') || `${namen.length} Dateien verglichen (${namen.join(', ')}) · Stadtzustand gleich ${stadtGleich}`);
 
     // 12 · Zurück auf Standard: wieder exakt der gesicherte Stand
     const std2 = await standardAnsicht(win(), warte);

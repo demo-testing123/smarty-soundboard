@@ -19,6 +19,8 @@ Der Browser ist **Regieoberfläche und 3D-Vorschau**. Am Ende erzeugt er eine **
 > Plätzen, Fahrräder. `test.html`: 105 von 105. In Minecraft Education weiterhin nicht getestet.
 > **03.12.2026 – nur im Zweig `entwicklung`, noch NICHT auf der Bühne:** Entdeckermodus (Klasse 1–2), Pilot Mission Technik
 > (Abschnitt „Entdeckermodus“). `test.html`: 120 Prüfungen.
+> **03.12.2026, Phase 3 – ebenfalls nur in `entwicklung`:** Entdeckermodus für Natur, Mobilität, Wohnen, Kurze Wege und
+> Bildung (Abschnitt „Phase 3“). Start und Finale unverändert. `test.html`: 129 von 129.
 
 ---
 
@@ -31,8 +33,8 @@ ausdrücklicher Freigabe. Gesichert vorher (dreifach): Markierung `vor-entdecker
 
 **Was es ist:** eine zusätzliche, vereinfachte Darstellung derselben Stadt – kein zweiter Konfigurator. Abstimmungen,
 Stadtzustand, Calliope-Logik (Klasse `Labor`), 3D-Energiecheck und Minecraft-Export sind dieselben. Standard (Klasse 3–4)
-bleibt die Voreinstellung. Im Pilot ist nur Mission Technik vereinfacht; alle anderen Missionen erscheinen auch im
-Entdeckermodus exakt wie im Standard.
+bleibt die Voreinstellung. Im Pilot (Phase 2) war nur Mission Technik vereinfacht; seit Phase 3 (unten) sind es alle fünf
+Missionen dazwischen. Start und Finale erscheinen auch im Entdeckermodus exakt wie im Standard.
 
 **Umschalten (vor der Show):** Regie-Bereich (Taste I) → „Darstellung“ → *Standard (Klasse 3–4)* oder *Entdecker (Klasse 1–2)*,
 zweiter Klick bestätigt („Bestätigen: …“, bleibt 8 s stehen). Die aktive Darstellung ist mit ✓ markiert („Aktiv: …“); im
@@ -70,6 +72,53 @@ stellen – oder Rückgängig-Commit auf `main`; im Notfall Markierung `vor-entd
 
 **Nicht geprüft:** echter Beamer/Leinwand, Verständnis durch Kinder der Klassen 1–2, echter Calliope (das Labor ist eine
 Simulation), Minecraft Education selbst (Export technisch gleich), Bühnenlaptop.
+
+### Phase 3 vom 03.12.2026: Natur, Mobilität, Wohnen, Kurze Wege, Bildung (Freigabe Phase 3)
+
+**Stand:** nur im Zweig `entwicklung`, Technik-Pilot vorher gesichert (Markierung `technik-pilot-2026-12-03`, Zweig
+`sicherung/technik-pilot-2026-12-03`, Stand `974217e`, ZIP in `Downloads\Sicherungen`). Bühne (`main`, `4d27d7f`) unberührt.
+
+**Gemeinsame Bausteine (nur Darstellung):** große Überschrift als Frage, große Symbole statt Textschildern in der 3D-Stadt,
+gleich große, gleich gestaltete Bildkarten (Buchstabe, Symbol, Titel; ✓ für die übernommene Wahl, Rahmen für die Vorschau),
+„In Stadt übernehmen“ wie im Standard. Kein Fließtext auf der Leinwand: Begründungen, Vor- und Nachteile, Materialtexte,
+Fußnoten und die Standard-Texte der Szene stehen im Regie-Bereich (Taste I) unter „Entdeckermodus – für die Moderation“.
+**Zahlen** (Fläche, Meter) sind auf der Leinwand ausgeblendet; die Balken haben die Länge der echten Modellwerte. Die Regie
+blendet die Zahlen bei Bedarf ein: Regie-Bereich → „Zahlen auf der Leinwand“ → Ein/Aus (nicht gespeichert, nur Darstellung).
+
+| Mission · Szene | Entdeckermodus |
+|---|---|
+| Natur 1 | „Was fällt euch auf?“ – Symbole Stein, heiß, kein Baum |
+| Natur 2 | „Spielplatz oder Park?“ – zwei Bildkarten (Rutsche, Baum); Klick zeigt das Diskussionsbild, gebaut wird keins (wie im Standard) |
+| Natur 3 | „Beides zusammen!“ – Klettern, Bäume, Tiere, Regenmulde; „In Stadt übernehmen“ |
+| Natur 4 | „Wohin fließt der Regen?“ – Knöpfe Stein · Grün · Regen; rechts neben der Stadt eine **große Erklärgrafik** (links Stein: Wasser läuft weg, Pfützen; rechts Grün: versickert, Mulde sammelt, Zisterne speichert; eingerahmt ist die gerade gezeigte Fläche). Keine Mengen. Knopf zur Natur-Simulation unverändert |
+| Natur 5 | „Geschafft!“ – Spielen, Schatten, Tiere, Regen; Symbole an Mulde, tiefem Spielbereich, Zisterne |
+| Mobilität 1 | „Wo können Kinder sicher laufen?“ – Symbole Auto und Kind in der Wohnstraße |
+| Mobilität 2 | „Wo sollen die Autos parken?“ – drei Bildkarten (vor den Häusern · in manchen Straßen · Parkhaus am Rand) |
+| Mobilität 3 | „Wie kommt der Bus schneller durch?“ – Bus und Ampel; Knopf zur Verkehrssimulation unverändert |
+| Mobilität 4 | „Wie fahren wir im Jahr 2050?“ – zwei Bildkarten Schwebebahn/Flugtaxi, ein Klick wählt und speichert (wie im Standard) |
+| Mobilität 5 | „Das haben wir verändert!“ – drei Kacheln Parken · Ampel und Bus · Zukunft 2050 (✓ und Symbol der Wahl = entschieden, – und Fragezeichen = noch offen; Klick fliegt hin); „Busanmeldung in Stadt übernehmen“ |
+| Wohnen 1 | „Wo sollen unsere sechs Familien wohnen?“ – sechs Familien-Symbole; Knopf zum Wohnsimulator unverändert |
+| Wohnen 2 | „Garten, Hof oder Park?“ – drei Bildkarten; Balken = bebaute Fläche aus dem Modell (294 / 196 / 98 Felder, Zahlen per Regie) |
+| Wohnen 3 | „Bauen wir oben drauf?“ – große Vorher/Nachher-Knöpfe „Haus“ / „Haus + Holz“; Materialtexte in der Regie |
+| Kurze Wege 1 | „Wo sind die Brötchen am nächsten?“ – erst raten; „Weg A/B/C zeigen“ blendet die gemessenen Wege **einzeln nacheinander** ein, danach Balken (530 / 350 / 140 m, Meter per Regie) |
+| Kurze Wege 2 | „Welchen Laden wählt ihr?“ – Supermarkt · Markthalle · Kleine Läden, Balken = Weg von unserem Haus |
+| Bildung 1 | „Wo können wir nach der Schule Neues entdecken?“ – Schule (Schultasche), Bahnhof (Werkzeug), Treffpunkte (Basteln) |
+| Bildung 2 | „Welchen Ort wählt ihr?“ – drei Bildkarten; Knopf „?“ blendet die fünf Fragen einzeln ein (Wann ist offen? · Wer hilft uns? · Kommt jeder hinein? · Kostet es Geld? · Auch ohne Handy?) |
+
+**Dateien (Phase 3):** `entdecker.js` (Missionsdarstellung, Symbole, Bildkarten, Balken, Regenwasser-Grafik, Regie-Teil);
+`daten.js` nur zusätzliche Angaben `entdecker` an 17 Szenen; `main.js` nur Weichen (`&& !ed` vor den Standard-Teilen,
+Symboltafeln, Wege einzeln, Fragen, Zahlen-Schalter); `style.css` nur neue Regeln unter `body.entdecker`; `test.html`
+Prüfungen 8 und 13–19, Export-Prüfung 11 mit allen neun Beschlüssen; `test-fotos.html` allgemeine Zustände; Einzeldatei neu;
+`../sw.js` v32. Im Regie-Bereich nennt „Darstellung“ jetzt: vereinfacht sind alle Missionen von Natur bis Bildung.
+**Unverändert:** Kernlogik (`zustand.js`), Stadtmodell, 3D-Ansicht, Abstimmungs- und Exportlogik
+(`minecraft-ausgabe.js`), Natur-, Wohn- und Verkehrssimulation, Start, Finale, SMARTy-Aufnahmen.
+
+**Geprüft (`test.html`, 129 von 129):** Standardansicht in allen 39 Ansichten exakt wie im gesicherten Stand (frisch, im
+Entdeckermodus für Start/Finale, nach dem Zurückschalten); je Mission eigene Prüfung (Szenen, Bildkarten gleich groß, Balken
+proportional zu den Modellwerten, Zahlen nur per Regie, Wege einzeln, Fragen einzeln, Lesbarkeit/Mindestschrift bei 1280 × 720,
+keine Bedienwörter auf der Leinwand); Minecraft-Export mit allen neun Beschlüssen in beiden Darstellungen Datei für Datei gleich.
+
+**Nicht geprüft:** Beamer, Bühnenlaptop, Verständnis durch Kinder der Klassen 1–2, Import in Minecraft Education.
 
 ## Nachbesserung 03 vom 27.11.2026: Lebendige Straßen
 
