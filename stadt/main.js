@@ -7,7 +7,7 @@ import { BEREICHE, BEREICH_IDS, stadtFuer, vorlage, einsetzen, einkaufsweg, eink
 import { befehle, bauauftrag, alleBauauftraege, stadtMcworld, ALLGEMEIN, tp, START, REGIERAUM } from './minecraft-ausgabe.js';
 import { pruefeExport } from './weltleser.js';
 import { Labor, laborAnsicht } from './labor.js';
-import { MODUS_SCHLUESSEL, MODI, modusLesen, modusSpeichern, LATERNEN_KOEPFE, entdeckerTeil, entdeckerLabor, entdeckerRegie } from './entdecker.js';
+import { MODUS_SCHLUESSEL, MODI, modusLesen, modusSpeichern, LATERNEN_KOEPFE, entdeckerTeil, entdeckerLabor, entdeckerRegie, ikon } from './entdecker.js';
 
 const $ = (s) => document.querySelector(s);
 function h(tag, attrs = {}, ...kinder) {
@@ -62,6 +62,8 @@ const ladenTafeln = (v) => LAEDEN[v].map((_, i) => `laden${v}${i}`);
 for (const [k, text] of [['solar', 'Solardach'], ['windrad', 'Windrad'], ['speicher', 'Batteriespeicher'], ['netz', 'Stromnetz']]) TAFELN_ALLE['e_' + k] = { text, pos: ENERGIE_ORTE.tafeln[k] };
 // Entdeckermodus: Leuchtringe über den 16 Laternenköpfen der Hauptstraße (nur Darstellung)
 const RINGE = LATERNEN_KOEPFE.map((pos, i) => { TAFELN_ALLE['ring' + i] = { ring: true, pos }; return 'ring' + i; });
+// Entdeckermodus, Energiecheck: dieselben Orte wie die Energiecheck-Tafeln, aber als kompaktes Symbol statt Text
+for (const [k, name] of [['solar', 'solar'], ['windrad', 'windrad'], ['speicher', 'batterie'], ['netz', 'mast']]) TAFELN_ALLE['ei_' + k] = { ikon: name, pos: ENERGIE_ORTE.tafeln[k] };
 // Vorschaubilder der Auswahlkarten: nur den Teil der Fläche zeigen, um den es geht
 const BILD_AUSSCHNITT = { 'zukunft:A': [55, -18, 80, -1], 'zukunft:B': [80, -21, 95, -13] };
 
@@ -535,11 +537,12 @@ function anzeigen() {
 
   // Entdeckermodus (Technik): eigenes, vereinfachtes Bedienfeld – dieselben Handlungen wie im Standard
   if (ed && !istLabor) {
-    entdeckerTeil({ s, ed, panel, Z, vorschau, nacht, energieStufe, statusMarke,
+    entdeckerTeil({ s, ed, panel, seite, Z, vorschau, nacht, energieStufe, statusMarke,
       tun: { nacht: (an) => { nachtSetzen(an); anzeigen(); }, vorschau: vorschauSetzen, uebernehmen, energie: energieSetzen } });
     panel.hidden = !panel.childElementCount;
+    seite.hidden = !seite.childElementCount;      // Energiecheck: große Energiegrafik rechts neben der (schmaleren) 3D-Bühne
     if (ed.leuchtringe && (sollStand().laternen === 'immer' || nacht)) tafelKeys.push(...RINGE);
-    if (s.art === 'energie') { if (energieStufe >= 1) tafelKeys.push('e_solar', 'e_windrad'); if (energieStufe >= 2) tafelKeys.push('e_speicher', 'e_netz'); }
+    if (s.art === 'energie') { if (energieStufe >= 1) tafelKeys.push('ei_solar', 'ei_windrad'); if (energieStufe >= 2) tafelKeys.push('ei_speicher', 'ei_netz'); }
   }
 
   if (istLabor) {
@@ -641,6 +644,7 @@ function tafelnSetzen(keys) {
     const t = TAFELN_ALLE[k];
     let el;
     if (t.ring) el = h('div', { class: 'leuchtring' });           // Entdeckermodus: Laterne leuchtet
+    else if (t.ikon) el = h('div', { class: 'tafel ed-tafelikon', html: ikon(t.ikon) });   // Entdeckermodus: Symbol statt Text
     else if (t.ziel && !t.name) el = h('div', { class: 'tafel ziel', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}`, title: t.titel || null }, t.buchstabe);
     else if (t.ziel) el = h('div', { class: 'tafel ziel mitname', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, h('span', { class: 'b' }, t.buchstabe), t.text);
     else el = h('div', { class: `tafel ${t.gross ? 'gross' : ''}` }, t.buchstabe ? h('span', { class: 'b', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, t.buchstabe) : null, t.text);

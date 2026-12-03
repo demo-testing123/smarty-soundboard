@@ -1010,7 +1010,7 @@ try {
       D.energieSetzen(k); await warte(150);
       const g = doc().querySelector('.ed-grafik svg');
       e.push({ titel: doc().querySelector('#titel').textContent, wege: [...g.querySelectorAll('[data-weg]')].map((x) => x.dataset.weg).sort().join('+'), punkte: g.querySelectorAll('animateMotion').length,
-        batterie: g.querySelector('.ladung')?.getAttribute('class') || '-', pfeil: g.querySelector('.ladung') ? g.innerHTML.includes('M540 138') ? 'hoch' : 'runter' : '-', licht: an.energie,
+        batterie: g.querySelector('.ladung')?.getAttribute('class') || '-', pfeil: g.querySelector('[data-pfeil]')?.dataset.pfeil || '-', licht: an.energie,
         kachel: [...doc().querySelectorAll('.ed-stufe')].findIndex((x) => x.getAttribute('aria-pressed') === 'true'), symbole: doc().querySelectorAll('.ed-stufe svg').length });
     }
     const erwartet = ['Was ist passiert?', 'Sonne und Wind', 'Es wird Abend', 'Die Stadt leuchtet!'];
@@ -1021,6 +1021,36 @@ try {
     pruefe('Szene 5 Energiecheck: vier Zustände mit großen Symbolen (Strom weg · Sonne und Wind · Abend · Stadt leuchtet); Batterie nimmt tagsüber Energie auf und gibt sie abends ab; 3D-Animation wie im Standard; danach Licht, Stadt und Beschlüsse exakt wie vorher',
       ok7 && nachher, e.map((x, k) => `${k + 1}: „${x.titel}“ ${x.wege || 'kein Fluss'} · Batterie ${x.batterie} ${x.pfeil}`).join(' · ') + ` · danach wie vorher ${nachher}`);
 
+    // 7b · Energiecheck-Anordnung (Rückmeldung zu Phase 2): 3D-Stadt links, große Energiegrafik rechts daneben, Symbole statt
+    //      Beschriftungen ohne Überlagerung, Stadt ganz im Bild; die vier Zustände bleiben unten
+    const lay = [];
+    let layOk = true;
+    for (let k = 0; k < 4; k++) {
+      D.gehe(2, 4); D.energieSetzen(k); await warte(120);
+      const an2 = D.ansicht(); if (an2.flug) { an2.kam = { ...an2.flug.nach, ziel: [...an2.flug.nach.ziel] }; an2.flug = null; } an2._kameraSetzen(); D.ansicht().nachBild?.(); await warte(60);
+      const sz = doc().querySelector('#szene'), se = doc().querySelector('#seite'), svg = se.querySelector('.ed-grafik svg');
+      const rs = sz.getBoundingClientRect(), re = se.getBoundingClientRect(), rb = doc().querySelector('#buehne').getBoundingClientRect();
+      const rg = svg ? svg.getBoundingClientRect() : { width: 0, height: 0 };
+      const rechts = !se.hidden && re.left >= rs.right - 1 && Math.abs(re.top - rs.top) < 2 && Math.abs(re.bottom - rs.bottom) < 2;
+      const anteil = se.clientWidth / doc().querySelector('.mitte').clientWidth, hoch = rg.height / rb.height;
+      const b = KAMERAS.energie.rahmen; let l = 1e9, o = 1e9, rr = -1e9, u = -1e9;
+      for (const x of [b[0], b[3] + 1]) for (const y of [b[1], b[4] + 1]) for (const z of [b[2], b[5] + 1]) { const q = an2.projiziere(x, y, z); l = Math.min(l, q.x); rr = Math.max(rr, q.x); o = Math.min(o, q.y); u = Math.max(u, q.y); }
+      const stadtImBild = l >= -1 && o >= -1 && rr <= an2.breite + 1 && u <= an2.hoehePx + 1;
+      const tafeln = [...doc().querySelectorAll('#tafeln .tafel')].filter((t) => win().getComputedStyle(t).visibility !== 'hidden');
+      const nurSymbole = tafeln.every((t) => t.classList.contains('ed-tafelikon') && t.textContent.trim() === '' && t.querySelector('svg'));
+      const rt = tafeln.map((t) => t.getBoundingClientRect());
+      const ueber = rt.some((a, i) => rt.some((c, j) => j > i && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1));
+      const drin = rt.every((a) => a.left >= rs.left - 1 && a.right <= rs.right + 1 && a.top >= rs.top - 1 && a.bottom <= rs.bottom + 1);
+      const ok = rechts && anteil >= 0.45 && hoch >= 0.55 && stadtImBild && nurSymbole && !ueber && drin && tafeln.length === [0, 2, 4, 4][k] && doc().querySelectorAll('#panel .ed-stufe').length === 4;
+      layOk = layOk && ok;
+      lay.push(`${k + 1}: Grafik ${Math.round(anteil * 100)} % breit, ${Math.round(hoch * 100)} % hoch${rechts ? '' : ', NICHT rechts'}${stadtImBild ? '' : ', Stadt NICHT ganz im Bild'} · ${tafeln.length} Symbole${ueber ? ' ÜBERLAGERT' : ''}${nurSymbole ? '' : ' (Text!)'}${drin ? '' : ' (außerhalb)'}`);
+    }
+    const ohneInfos = win().getComputedStyle(doc().querySelector('[data-aktion="seite"]')).display === 'none';
+    D.gehe(3, 0); await warte(60);
+    const standardSeite = doc().querySelector('#seite').clientWidth === 0 || doc().querySelector('#seite').hidden;
+    pruefe('Energiecheck-Anordnung: 3D-Stadt links ganz im Bild, große Energiegrafik rechts daneben (mind. 45 % der Breite, 55 % der Bühnenhöhe), Gebäude-Symbole statt Text ohne Überlagerung, vier Zustände unten; danach wieder normale Seitenleiste',
+      layOk && ohneInfos && standardSeite, lay.join(' · ') + ` · Infos-Schalter aus ${ohneInfos}`);
+
     // 8 · Lesbarkeit und Platz: alle Technik-Ansichten in 16:9 ohne Überlauf, große Schrift, keine Bedienwörter, 3D-Bühne frei
     const faelle = [[0], [1], [2], [3], [4, 0], [4, 1], [4, 2], [4, 3]], probleme = [], funde = [];
     let kleinste = 99;
@@ -1029,7 +1059,7 @@ try {
       if (s2 === 1) { for (let i = 0; i < 4; i++) doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true })); doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'b', bubbles: true })); }
       await warte(120);
       const cqh = doc().querySelector('#buehne').clientHeight / 100, name = `2.${s2}${stf != null ? '·' + (stf + 1) : ''}`;   // Layoutmaß (der Testrahmen ist verkleinert dargestellt)
-      for (const sel2 of ['#hero', '#panel', '.fuss', '.labor-karte', '.prog', '.labor-steuerung', '.ed-energie', '.ed-wahl']) for (const el of doc().querySelectorAll(sel2)) {
+      for (const sel2 of ['#hero', '#panel', '.fuss', '.labor-karte', '.prog', '.labor-steuerung', '#seite', '.ed-stufen', '.ed-wahl']) for (const el of doc().querySelectorAll(sel2)) {
         if (el.hidden || el.closest('[hidden]')) continue;
         if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) probleme.push(`${name} ${sel2}`);
       }

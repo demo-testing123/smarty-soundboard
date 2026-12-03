@@ -453,10 +453,15 @@ body.entdecker .ed-karte .ed-haken { display: none; position: absolute; right: 1
 body.entdecker .ed-karte.beschluss .ed-haken { display: grid; }
 body.entdecker .ed-karte.gross .ed-bild svg { height: 21cqh; }
 
-/* Energiecheck: Bildleiste Quellen → Batterie → Stadt und vier Zustandskacheln mit Symbolen */
-body.entdecker .ed-energie { display: flex; justify-content: center; align-items: stretch; gap: 1.6cqh; }
-body.entdecker .ed-grafik { flex: 0 1 auto; min-width: 0; }
-body.entdecker .ed-grafik svg { display: block; height: 25cqh; width: auto; max-width: 100%; aspect-ratio: 1000 / 300; border-radius: 1.4cqh; border: .3cqh solid #9fb6b3; }
+/* Energiecheck: große Energiegrafik rechts neben der 3D-Stadt (Seitenbereich, etwa halbe Breite) und vier Zustandskacheln
+ * darunter. Die 3D-Bühne wird dadurch schmaler; die vorhandene Kameraeinpassung setzt die Stadt links ein. */
+body.entdecker .seite { width: 88cqh; padding: .5cqh; overflow: hidden; display: grid; background: #fff; border: .3cqh solid #9fb6b3; }
+body.entdecker .ed-grafik { min-height: 0; min-width: 0; display: grid; }
+body.entdecker .ed-grafik svg { display: block; width: 100%; height: 100%; border-radius: 1cqh; }
+body.entdecker [data-aktion='seite'] { display: none; }    /* die Energiegrafik gehört zur Szene – kein „Infos“-Schalter */
+body.entdecker.ohne-seite .seite { display: grid; }        /* auch wenn die Seitenleiste vorher im Standard ausgeblendet wurde */
+body.entdecker .tafel.ed-tafelikon { padding: .35cqh; border-radius: 1cqh; line-height: 0; }
+body.entdecker .tafel.ed-tafelikon svg { width: 5.6cqh; height: 5.6cqh; display: block; }
 body.entdecker .ed-grafik .ladung { transform-box: fill-box; transform-origin: 50% 100%; }
 body.entdecker .ed-grafik .ladung.s2 { animation: edLaden 5s ease-out forwards; }
 body.entdecker .ed-grafik .ladung.s3 { animation: edAbgabe 6s ease-in-out forwards; }
@@ -464,11 +469,11 @@ body.entdecker .ed-grafik .ladung.s4 { animation: edAbgabe2 8s ease-in-out forwa
 @keyframes edLaden { from { transform: scaleY(.22); } to { transform: scaleY(.92); } }
 @keyframes edAbgabe { from { transform: scaleY(.92); } to { transform: scaleY(.58); } }
 @keyframes edAbgabe2 { from { transform: scaleY(.58); } to { transform: scaleY(.42); } }
-body.entdecker .ed-stufen { display: grid; grid-template-columns: repeat(2, 14cqh); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 1cqh; }
-body.entdecker .ed-stufe { position: relative; display: grid; place-items: center; padding: .6cqh; border-radius: 1.2cqh; border: .3cqh solid #b8d1ce; background: #fff; box-shadow: 0 .3cqh 0 #c5d6d3; }
-body.entdecker .ed-stufe .n { position: absolute; left: .7cqh; top: .7cqh; width: 3.2cqh; height: 3.2cqh; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #9fb6b3; font: 500 1.9cqh Plex, monospace; }
-body.entdecker .ed-stufe .ed-ikonen { display: flex; gap: .3cqh; }
-body.entdecker .ed-stufe .ed-ikonen svg { width: 5.4cqh; height: 5.4cqh; display: block; }
+body.entdecker .ed-stufen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2cqh; }
+body.entdecker .ed-stufe { position: relative; display: grid; place-items: center; min-height: 9cqh; padding: .5cqh; border-radius: 1.2cqh; border: .3cqh solid #b8d1ce; background: #fff; box-shadow: 0 .3cqh 0 #c5d6d3; }
+body.entdecker .ed-stufe .n { position: absolute; left: 1cqh; top: 50%; transform: translateY(-50%); width: 4cqh; height: 4cqh; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #9fb6b3; font: 500 2.2cqh Plex, monospace; }
+body.entdecker .ed-stufe .ed-ikonen { display: flex; gap: .6cqh; }
+body.entdecker .ed-stufe .ed-ikonen svg { width: 6.6cqh; height: 6.6cqh; display: block; }
 body.entdecker .ed-stufe[aria-pressed='true'] { background: #fff3d6; border-color: var(--gold-dunkel); outline: .45cqh solid var(--gold); }
 body.entdecker .ed-stufe[aria-pressed='true'] .n { background: var(--gold); border-color: var(--gold-dunkel); }
 

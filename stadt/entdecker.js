@@ -56,6 +56,8 @@ const INNEN = {
   blitzAus: `<path d="${BLITZ}" fill="#c9cfd4" stroke="#6d7780" stroke-width="4" stroke-linejoin="round"/><line x1="14" y1="86" x2="86" y2="14" stroke="#fff" stroke-width="15" stroke-linecap="round"/><line x1="14" y1="86" x2="86" y2="14" stroke="#c0392b" stroke-width="9" stroke-linecap="round"/>`,
   windrad: `<path d="M47 44h6l3 50h-12z" fill="#e9eef0" stroke="#183f48" stroke-width="3" stroke-linejoin="round"/><g fill="#fff" stroke="#183f48" stroke-width="3">${[0, 120, 240].map((a) => `<path d="M50 40c-5-10-5-26 0-35c5 9 5 25 0 35z" transform="rotate(${a} 50 40)"/>`).join('')}</g><circle cx="50" cy="40" r="5" fill="#183f48"/>`,
   batterie: `<rect x="24" y="16" width="52" height="78" rx="8" fill="#fff" stroke="#183f48" stroke-width="5"/><rect x="39" y="7" width="22" height="10" rx="2.5" fill="#183f48"/><rect x="32" y="42" width="36" height="44" rx="3.5" fill="#5fd16b"/>`,
+  solar: `<g stroke="#e08f00" stroke-width="4" stroke-linecap="round">${strahlen(76, 22, 13, 19, RUNDUM)}</g><circle cx="76" cy="22" r="9" fill="#ffc93c" stroke="#e08f00" stroke-width="2.5"/><polygon points="24,44 88,44 76,82 12,82" fill="#2a58a3" stroke="#183f48" stroke-width="4" stroke-linejoin="round"/><path d="M45 44L35 82M66 44L56 82M18 63h64" stroke="#cfd6da" stroke-width="3"/><path d="M44 82v12M28 94h32" stroke="#183f48" stroke-width="5" stroke-linecap="round"/>`,
+  mast: `<path d="M50 6L30 94M50 6L70 94M36 72h28M40 50h20M44 30h12M24 18h52" fill="none" stroke="#183f48" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="#183f48"/><circle cx="76" cy="24" r="4" fill="#183f48"/>`,
   haus: `<path d="M20 46V90H80V46L50 20z" fill="#f1ede4" stroke="#183f48" stroke-width="5" stroke-linejoin="round"/><path d="M12 50L50 16L88 50" fill="none" stroke="#183f48" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="29" y="53" width="16" height="15" rx="2" fill="#ffd24a" stroke="#183f48" stroke-width="3"/><rect x="55" y="53" width="16" height="15" rx="2" fill="#ffd24a" stroke="#183f48" stroke-width="3"/><rect x="42" y="73" width="16" height="17" fill="#8a6446" stroke="#183f48" stroke-width="3"/>`,
 };
 export const ikon = (name) => `<svg viewBox="0 0 100 100" class="ikon ikon-${name}" aria-hidden="true" focusable="false">${INNEN[name]}</svg>`;
@@ -78,16 +80,18 @@ export function laternenBild(v) {
     <rect x="318" width="4" height="200" fill="#fff"/></svg>`;
 }
 
-/* ---------- Energiecheck als Bildleiste: Quellen → Batterie → Stadt, gelbe Punkte zeigen den Weg der Energie ----------
+/* ---------- Energiecheck als große Energiegrafik (rechts neben der 3D-Stadt) ----------
+ * Quellen (Sonne, Windrad, Stromnetz) → Batterie → Häuser und Laterne; gelbe Punkte zeigen den Weg der Energie.
  * Dieselben vier Zustände wie das 3D-Modell. Zusätzlich (Freigabe): Die Batterie nimmt tagsüber sichtbar Energie auf (2)
- * und gibt sie abends wieder ab (3, 4). Sie erzeugt keinen Strom – es fließt nur hinein, was vorher kam. Keine Zahlen. */
+ * und gibt sie abends wieder ab (3, 4). Sie erzeugt keinen Strom – es fließt nur hinein, was vorher kam. Keine Zahlen.
+ * Format 1000 × 750 (passt in die rechte Bühnenhälfte). Alles groß, damit es auch aus den hinteren Reihen erkennbar ist. */
 const WEGE = {
-  sonneStadt: 'M182 78 C 380 18, 600 18, 700 165',
-  windStadt: 'M322 118 C 430 70, 620 70, 700 190',
-  sonneSpeicher: 'M182 96 C 300 130, 420 150, 498 160',
-  windSpeicher: 'M322 132 C 390 160, 450 175, 498 182',
-  speicherStadt: 'M582 196 C 630 196, 660 206, 700 214',
-  netzStadt: 'M935 152 C 925 180, 912 196, 902 206',
+  sonneStadt: 'M236 96 C 470 0, 760 70, 846 392',
+  windStadt: 'M226 418 C 330 170, 690 160, 772 452',
+  sonneSpeicher: 'M222 200 C 330 260, 400 360, 468 400',
+  windSpeicher: 'M226 440 C 320 500, 400 520, 468 516',
+  speicherStadt: 'M622 470 C 690 436, 722 470, 746 522',
+  netzStadt: 'M916 176 C 880 230, 875 330, 868 394',
 };
 export const ENERGIE_FLUSS = { 1: [], 2: ['sonneStadt', 'windStadt', 'sonneSpeicher', 'windSpeicher'], 3: ['windStadt', 'speicherStadt', 'netzStadt'], 4: ['windStadt', 'speicherStadt', 'netzStadt'] };
 export function energieGrafik(stufe) {
@@ -95,50 +99,51 @@ export function energieGrafik(stufe) {
   const dunkel = stufe === 1 || stufe === 4;
   const t = [];
   t.push(`<defs><linearGradient id="edHimmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HIMMEL[stufe][0]}"/><stop offset="1" stop-color="${HIMMEL[stufe][1]}"/></linearGradient></defs>`);
-  t.push('<rect width="1000" height="300" fill="url(#edHimmel)"/>');
-  if (stufe === 4) t.push([[60, 40], [240, 30], [420, 50], [600, 26], [820, 44], [960, 70], [520, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/>`).join(''));
-  if (stufe === 2) t.push(`<g stroke="#e08f00" stroke-width="7" stroke-linecap="round">${strahlen(140, 82, 44, 60, RUNDUM)}</g><circle cx="140" cy="82" r="34" fill="#ffc93c" stroke="#e08f00" stroke-width="4"/>`);
-  if (stufe === 3) t.push('<circle cx="150" cy="262" r="46" fill="#ffa94d" stroke="#e07b1a" stroke-width="4"/>');   // die Sonne geht unter
-  if (stufe === 4) t.push(MOND(130, 46, 1.5));
-  t.push(`<rect y="262" width="1000" height="38" fill="${dunkel ? '#3d4b44' : stufe === 3 ? '#7c8f62' : '#8fb07a'}"/>`);
-  // Windrad
-  const mast = stufe === 1 ? '#9aa3a8' : '#eef2f3', linie = dunkel ? '#c9d3d6' : '#183f48';
-  const dreh = stufe === 1 ? '' : `<animateTransform attributeName="transform" type="rotate" from="0 300 124" to="360 300 124" dur="${stufe === 2 ? 2.2 : 6}s" repeatCount="indefinite"/>`;
-  t.push(`<path d="M295 128h10l4 134h-18z" fill="${mast}" stroke="${linie}" stroke-width="3" stroke-linejoin="round"/>`);
-  t.push(`<g fill="${mast}" stroke="${linie}" stroke-width="3">${[0, 120, 240].map((a) => `<path d="M300 124c-9-18-9-50 0-66c9 16 9 48 0 66z" transform="rotate(${a} 300 124)"/>`).join('')}${dreh}</g><circle cx="300" cy="124" r="8" fill="${linie}"/>`);
-  // Stromnetz: Mast am Stadtrand, die Leitung kommt von außerhalb (ab dem Abend sichtbar, wie im 3D-Modell)
-  if (stufe >= 3) t.push(`<g stroke="${linie}" stroke-width="5" fill="none" stroke-linecap="round"><path d="M955 120L940 262M955 120L970 262M944 222h22M948 182h14M932 146h46"/></g><path d="M932 146L1000 138M978 146L1000 152" stroke="${linie}" stroke-width="2.5"/>`);
-  // Wege und Punkte
+  t.push('<rect width="1000" height="750" fill="url(#edHimmel)"/>');
+  if (stufe === 4) t.push([[60, 250], [300, 60], [470, 120], [620, 40], [760, 150], [880, 60], [980, 230], [560, 210]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join(''));
+  if (stufe === 2) t.push(`<g stroke="#e08f00" stroke-width="12" stroke-linecap="round">${strahlen(160, 150, 84, 120, RUNDUM)}</g><circle cx="160" cy="150" r="66" fill="#ffc93c" stroke="#e08f00" stroke-width="6"/>`);
+  if (stufe === 3) t.push('<circle cx="160" cy="640" r="92" fill="#ffa94d" stroke="#e07b1a" stroke-width="6"/>');   // die Sonne geht unter
+  if (stufe === 4) t.push(MOND(150, 60, 2.4));
+  t.push(`<rect y="640" width="1000" height="110" fill="${dunkel ? '#3d4b44' : stufe === 3 ? '#7c8f62' : '#8fb07a'}"/>`);
+  const linie = dunkel ? '#c9d3d6' : '#183f48';
+  // Stromnetz: Mast am Stadtrand hinter den Häusern, die Leitung kommt von außerhalb (ab dem Abend, wie im 3D-Modell)
+  if (stufe >= 3) t.push(`<g stroke="${linie}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M950 110L924 430M950 110L976 430M932 360h36M937 300h26M942 240h16M916 170h68"/></g><path d="M916 172L1000 160M984 172L1000 180" stroke="${linie}" stroke-width="4"/>`);
+  // Windrad unter der Sonne (links), damit die Wege zur Batterie und zu den Häusern frei laufen
+  const mast = stufe === 1 ? '#9aa3a8' : '#eef2f3';
+  const dreh = stufe === 1 ? '' : `<animateTransform attributeName="transform" type="rotate" from="0 215 430" to="360 215 430" dur="${stufe === 2 ? 2.4 : 6}s" repeatCount="indefinite"/>`;
+  t.push(`<path d="M203 436h24l14 204h-52z" fill="${mast}" stroke="${linie}" stroke-width="5" stroke-linejoin="round"/>`);
+  t.push(`<g fill="${mast}" stroke="${linie}" stroke-width="5">${[0, 120, 240].map((a) => `<path d="M215 430c-18-36-18-104 0-132c18 28 18 96 0 132z" transform="rotate(${a} 215 430)"/>`).join('')}${dreh}</g><circle cx="215" cy="430" r="14" fill="${linie}"/>`);
+  // Wege der Energie
   const fluss = ENERGIE_FLUSS[stufe];
-  for (const w of fluss) t.push(`<path id="edW_${w}" data-weg="${w}" d="${WEGE[w]}" fill="none" stroke="${dunkel ? '#ffe28a66' : '#c58a0088'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/>`);
-  // Stadt: drei Häuser und eine Laterne
+  for (const w of fluss) t.push(`<path id="edW_${w}" data-weg="${w}" d="${WEGE[w]}" fill="none" stroke="${dunkel ? '#ffe28a70' : '#c58a0090'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 22"/>`);
+  // Stadt: drei große Häuser und eine Laterne
   const wand = stufe === 1 ? '#4a525c' : dunkel ? '#5d6675' : '#ece5d6';
   const fenster = (i) => (stufe === 1 ? '#2f363d' : stufe === 2 ? '#a8d3e0' : stufe === 3 ? (i % 3 === 1 ? '#5d6c78' : '#ffd986') : '#ffd986');
   let fi = 0;
   const haus = (x, y, b, hoch, dach) => {
-    let s = dach ? `<path d="M${x - 4} ${y}L${x + b / 2} ${y - 30}L${x + b + 4} ${y}z" fill="${stufe === 1 ? '#3b4048' : '#b96a50'}" stroke="#183f48" stroke-width="3" stroke-linejoin="round"/>` : '';
-    s += `<rect x="${x}" y="${y}" width="${b}" height="${hoch}" fill="${wand}" stroke="#183f48" stroke-width="3"/>`;
-    for (let r = y + 14; r + 18 < y + hoch - 4; r += 30) for (const c of [x + 10, x + b - 28]) s += `<rect x="${c}" y="${r}" width="18" height="18" rx="2" fill="${fenster(fi++)}" stroke="#183f48" stroke-width="2"/>`;
+    let s = dach ? `<path d="M${x - 6} ${y}L${x + b / 2} ${y - 34}L${x + b + 6} ${y}z" fill="${stufe === 1 ? '#3b4048' : '#b96a50'}" stroke="#183f48" stroke-width="4" stroke-linejoin="round"/>` : '';
+    s += `<rect x="${x}" y="${y}" width="${b}" height="${hoch}" fill="${wand}" stroke="#183f48" stroke-width="4"/>`;
+    for (let r = y + 22; r + 26 < y + hoch - 14; r += 46) for (const c of [x + 12, x + b - 38]) s += `<rect x="${c}" y="${r}" width="26" height="26" rx="3" fill="${fenster(fi++)}" stroke="#183f48" stroke-width="3"/>`;
     return s;
   };
-  t.push(haus(712, 160, 60, 102, true), haus(782, 122, 60, 140, false), haus(852, 176, 52, 86, true));
+  t.push(haus(744, 472, 74, 168, true), haus(828, 396, 84, 244, false), haus(922, 502, 68, 138, true));
   const lampeAn = stufe >= 3;
-  if (lampeAn) t.push('<polygon points="663,176 681,176 704,262 640,262" fill="#ffe28a" opacity="0.5"/><circle cx="672" cy="170" r="20" fill="#ffe28a" opacity="0.5"/>');
-  t.push(`<rect x="669" y="170" width="6" height="92" fill="#3d434b"/><rect x="660" y="158" width="24" height="13" rx="3" fill="#2f353c"/><rect x="663" y="170" width="18" height="6" rx="2" fill="${lampeAn ? '#fff3b0' : '#6d6556'}"/>`);
+  if (lampeAn) t.push('<polygon points="678,506 702,506 734,640 646,640" fill="#ffe28a" opacity="0.5"/><circle cx="690" cy="498" r="30" fill="#ffe28a" opacity="0.5"/>');
+  t.push(`<rect x="686" y="500" width="9" height="140" fill="#3d434b"/><rect x="673" y="486" width="34" height="16" rx="4" fill="#2f353c"/><rect x="677" y="500" width="26" height="8" rx="3" fill="${lampeAn ? '#fff3b0' : '#6d6556'}"/>`);
   // Batterie: tagsüber lädt sie (Pfeil nach oben), abends gibt sie ab (Pfeil nach unten)
   if (stufe >= 2) {
-    const pfeil = stufe === 2 ? 'M540 138l20 26h-12v26h-16v-26h-12z' : 'M540 192l20 -26h-12v-26h-16v26h-12z';
-    t.push(`<rect x="500" y="110" width="82" height="122" rx="11" fill="#fff" stroke="#183f48" stroke-width="5"/><rect x="525" y="97" width="32" height="15" rx="3" fill="#183f48"/>
-      <rect class="ladung s${stufe}" x="510" y="121" width="62" height="100" rx="5" fill="#5fd16b"/>
-      <path d="${pfeil}" fill="#fff" stroke="#183f48" stroke-width="3.5" stroke-linejoin="round"/>`);
+    const pfeil = stufe === 2 ? 'M545 384l48 60h-27v62h-42v-62h-27z' : 'M545 508l48 -60h-27v-62h-42v62h-27z';
+    t.push(`<rect x="470" y="300" width="150" height="290" rx="22" fill="#fff" stroke="#183f48" stroke-width="8"/><rect x="515" y="276" width="60" height="28" rx="6" fill="#183f48"/>
+      <rect class="ladung s${stufe}" x="486" y="318" width="118" height="254" rx="10" fill="#5fd16b"/>
+      <path data-pfeil="${stufe === 2 ? 'hoch' : 'runter'}" d="${pfeil}" fill="#fff" stroke="#183f48" stroke-width="6" stroke-linejoin="round"/>`);
   }
-  if (stufe === 1) t.push(`<circle cx="540" cy="150" r="72" fill="#fff" stroke="#c0392b" stroke-width="6"/><svg x="480" y="90" width="120" height="120" viewBox="0 0 100 100">${INNEN.blitzAus}</svg>`);
+  if (stufe === 1) t.push(`<circle cx="545" cy="400" r="128" fill="#fff" stroke="#c0392b" stroke-width="9"/><svg x="445" y="300" width="200" height="200" viewBox="0 0 100 100">${INNEN.blitzAus}</svg>`);
   // Punkte zuletzt (über allem); der Wind ist abends schwächer
   for (const w of fluss) {
     const dauer = w === 'windStadt' && stufe >= 3 ? 4 : 2.6;
-    for (let j = 0; j < 4; j++) t.push(`<circle r="8.5" fill="#ffd23f" stroke="#7a5a00" stroke-width="2.5"><animateMotion dur="${dauer}s" repeatCount="indefinite" begin="${(-j * dauer / 4).toFixed(2)}s"><mpath href="#edW_${w}"/></animateMotion></circle>`);
+    for (let j = 0; j < 4; j++) t.push(`<circle r="13" fill="#ffd23f" stroke="#7a5a00" stroke-width="3.5"><animateMotion dur="${dauer}s" repeatCount="indefinite" begin="${(-j * dauer / 4).toFixed(2)}s"><mpath href="#edW_${w}"/></animateMotion></circle>`);
   }
-  return `<svg viewBox="0 0 1000 300" class="ed-energiebild s${stufe}" role="img" aria-label="Weg der Energie" focusable="false">${t.join('')}</svg>`;
+  return `<svg viewBox="0 0 1000 750" class="ed-energiebild s${stufe}" role="img" aria-label="Weg der Energie" focusable="false">${t.join('')}</svg>`;
 }
 const STUFEN_IKONEN = [['blitzAus'], ['sonne', 'windrad'], ['batterie'], ['haus']];
 
@@ -159,7 +164,7 @@ function laternenKarte(ed, v, { beschluss = false, gedrueckt = false, onclick = 
  * Bedienfeld einer Technik-Szene im Entdeckermodus (außer dem Labor, das hat entdeckerLabor).
  * Nutzt nur die übergebenen Handlungen – dieselben Wege wie im Standard (Vorschau, Übernahme, Tag/Nacht, Energiezustand).
  */
-export function entdeckerTeil({ s, ed, panel, Z, vorschau, nacht, energieStufe, tun, statusMarke }) {
+export function entdeckerTeil({ s, ed, panel, seite, Z, vorschau, nacht, energieStufe, tun, statusMarke }) {
   if (s.art === 'bild') panel.append(h('div', { class: 'ed-reihe' }, tagNacht(nacht, tun.nacht)));
   else if (s.art === 'wahl') {
     const b = s.bereich, v = vorschau[b];
@@ -172,12 +177,12 @@ export function entdeckerTeil({ s, ed, panel, Z, vorschau, nacht, energieStufe, 
     const b = s.bereich, v = vorschau[b] || Z.variante(b);
     panel.append(h('div', { class: 'ed-wahl ergebnis' }, laternenKarte(ed, v, { beschluss: Z.beschluesse[b] === v && !vorschau[b], gedrueckt: true, gross: true }), tagNacht(nacht, tun.nacht, true)));
   } else if (s.art === 'energie') {
+    // Große Energiegrafik rechts neben der 3D-Stadt (Seitenbereich), die vier Zustände als Reihe darunter
     const i = energieStufe;
-    panel.append(h('div', { class: 'ed-energie' },
-      h('div', { class: 'ed-grafik', html: energieGrafik(i + 1) }),
-      h('div', { class: 'ed-stufen' }, ...s.stufen.map((st, k) => h('button', {
-        type: 'button', class: `ed-stufe s${k + 1}`, 'aria-pressed': String(k === i), 'aria-current': k === i ? 'step' : null, title: st.kurz, 'aria-label': st.kurz, onclick: () => tun.energie(k),
-      }, h('span', { class: 'n' }, String(k + 1)), h('span', { class: 'ed-ikonen', html: STUFEN_IKONEN[k].map(ikon).join('') }))))));
+    seite.append(h('div', { class: 'ed-grafik', html: energieGrafik(i + 1) }));
+    panel.append(h('div', { class: 'ed-stufen' }, ...s.stufen.map((st, k) => h('button', {
+      type: 'button', class: `ed-stufe s${k + 1}`, 'aria-pressed': String(k === i), 'aria-current': k === i ? 'step' : null, title: st.kurz, 'aria-label': st.kurz, onclick: () => tun.energie(k),
+    }, h('span', { class: 'n' }, String(k + 1)), h('span', { class: 'ed-ikonen', html: STUFEN_IKONEN[k].map(ikon).join('') })))));
   }
 }
 

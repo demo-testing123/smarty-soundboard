@@ -234,7 +234,7 @@ export const MISSIONEN = [
         smarty: [['T6 · Verkehrsproblem (Übergang zur Mobilität, nach dem Energiecheck)', 'O']],
         entdecker: {
           stufen: [{ titel: 'Was ist passiert?' }, { titel: 'Sonne und Wind' }, { titel: 'Es wird Abend' }, { titel: 'Die Stadt leuchtet!' }],
-          regie: ['Bildleiste: 1 Strom weg · 2 Sonne und Wind versorgen die Stadt und laden die Batterie · 3 Abend: Die Batterie gibt gespeicherte Energie ab, Wind und Stromnetz helfen · 4 Die Stadt leuchtet.',
+          regie: ['Große Energiegrafik rechts neben der 3D-Stadt: 1 Strom weg · 2 Sonne und Wind versorgen die Stadt und laden die Batterie · 3 Abend: Die Batterie gibt gespeicherte Energie ab, Wind und Stromnetz helfen · 4 Die Stadt leuchtet. In der 3D-Stadt zeigen Symbole Solardach, Windrad, Batteriespeicher und Stromnetz.',
             'Die Batterie erzeugt keinen Strom – sie gibt nur ab, was sie vorher aufgenommen hat. Keine Zahlen.'],
         },
       },
