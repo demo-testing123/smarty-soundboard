@@ -17,8 +17,58 @@ Der Browser ist **Regieoberfläche und 3D-Vorschau**. Am Ende erzeugt er eine **
 > Keine neuen SMARTy-Sätze, Soundboard, Show-Zentrale, Verkehrstool unverändert.
 > Am 27.11. (Abschnitt „Nachbesserung 03“): **Bewohner erscheinen wirklich** (Ursache gefunden), viel mehr Leben auf Straßen und
 > Plätzen, Fahrräder. `test.html`: 105 von 105. In Minecraft Education weiterhin nicht getestet.
+> **03.12.2026 – nur im Zweig `entwicklung`, noch NICHT auf der Bühne:** Entdeckermodus (Klasse 1–2), Pilot Mission Technik
+> (Abschnitt „Entdeckermodus“). `test.html`: 120 Prüfungen.
 
 ---
+
+## Entdeckermodus (Klasse 1–2) – Pilot Mission Technik, Freigabe Phase 2 vom 03.12.2026
+
+**Stand:** nur im Entwicklungszweig `entwicklung`. Die Bühnenversion (`main`, online) ist unverändert. Übernahme erst nach
+ausdrücklicher Freigabe. Gesichert vorher (dreifach): Markierung `vor-entdeckermodus-2026-12-03` und Zweig
+`sicherung/vor-entdeckermodus-2026-12-03` (beide auf GitHub, Stand `4d27d7f`), ZIP
+`Downloads\Sicherungen\smarty-soundboard_Buehnenversion_vor-Entdeckermodus_2026-12-03_4d27d7f.zip`.
+
+**Was es ist:** eine zusätzliche, vereinfachte Darstellung derselben Stadt – kein zweiter Konfigurator. Abstimmungen,
+Stadtzustand, Calliope-Logik (Klasse `Labor`), 3D-Energiecheck und Minecraft-Export sind dieselben. Standard (Klasse 3–4)
+bleibt die Voreinstellung. Im Pilot ist nur Mission Technik vereinfacht; alle anderen Missionen erscheinen auch im
+Entdeckermodus exakt wie im Standard.
+
+**Umschalten (vor der Show):** Regie-Bereich (Taste I) → „Darstellung“ → *Standard (Klasse 3–4)* oder *Entdecker (Klasse 1–2)*,
+zweiter Klick bestätigt („Wirklich umschalten?“). Gespeichert im eigenen Browser-Speicherplatz `sis-darstellung-v1` – nicht im
+Stadtzustand. Umschalten setzt nichts zurück (Beschlüsse, Position, Calliope-Programm, Stadt). „Neu beginnen“ behält die
+Darstellung und zeigt sie im Dialog an. Auf der Leinwand gibt es keinen Modusschalter.
+
+| Szene | Entdeckermodus |
+|---|---|
+| 1 Laternen | Frage „Wann brauchen wir Licht?“, große Knöpfe Sonne/Mond (Tag/Nacht), Leuchtringe über den 16 Laternen – sie brennen auch am Tag |
+| 2 Calliope | „Wir programmieren eine schlaue Laterne!“ – 1 Erkennen · 2 Entscheiden · 3 Leuchten. Programm Baustein für Baustein: „Wenn dunkel: Licht an. Sonst: Licht aus.“ Testknöpfe nur Sonne, Wolke, Nacht. Prozentwerte, Schwelle, Regler, „Sensor abdecken“, „simuliert“ ausgeblendet (Logik unverändert). „＋ Zeitblock“: „länger dunkel“ und eine Reihe großer Punkte – ein Punkt je Sekunde (Standard 10), bei Helligkeit sofort zurück auf null. Die Wartezeit stellt die Regie ein (Regie-Bereich → „Wartezeit im Zeitblock“); die Zahl der Punkte folgt. |
+| 3 Abstimmung | Zwei gleich große, gleich gestaltete Bildkarten „A Immer an“ / „B Nur wenn dunkel“ (links Tag, rechts Nacht). Vor- und Nachteile nur mündlich (stehen im Regie-Bereich). Vorschau und „In Stadt übernehmen“ wie im Standard. |
+| 4 Ergebnis | „So leuchten unsere Laternen“: Karte der übernommenen Wahl (✓) und Sonne/Mond zum Vergleich. Keine Zahlen. |
+| 5 Energiecheck | Dieselben vier Zustände und dieselbe 3D-Animation, dazu eine Bildleiste: 1 „Was ist passiert?“ (Strom weg) · 2 Sonne und Wind versorgen die Stadt **und laden die Batterie** (Pfeil hoch) · 3 Abend: Die Batterie **gibt gespeicherte Energie ab** (Pfeil runter), Wind und Stromnetz helfen · 4 „Die Stadt leuchtet!“. Die Batterie erzeugt keinen Strom. Keine Zahlen. |
+
+Fußnoten und technische Hinweise stehen im Entdeckermodus nur im Regie-Bereich. Unterscheidung nie nur über Farbe (Rahmen,
+Haken, Symbole). Keine neuen SMARTy-Sätze.
+
+**Dateien:** neu `entdecker.js` (Darstellung, Symbole, Labor-Ansicht, Energie-Bildleiste); `daten.js` nur zusätzliche Angaben
+`entdecker` an den fünf Technik-Szenen; `main.js` Weichen (Modus, Anzeige, Regie, Leuchtringe); `labor.js` nur `export` vor
+`calliopeSvg`/`laterneSvg`; `style.css` nur neue Regeln unter `body.entdecker` (plus `.regie button.sicher`); `index.html` eine
+Zeile im Dialog „Neu beginnen“; `test.html` Abschnitt D; Prüfhilfen `test-standardansicht.js`, `test-standardansicht-referenz.json`,
+`test-referenz.html`, `test-fotos.html`; `einzeldatei.py` (+ entdecker.js), Einzeldatei neu; `../sw.js` (v31, + entdecker.js).
+Unverändert: `zustand.js`, `stadtmodell.js`, `ansicht3d.js`, `minecraft-ausgabe.js`, `weltleser.js`, `belebung.js`, Klasse `Labor`,
+Soundboard, Show-Zentrale, Filme, Simulationen.
+
+**Nachweis „Standard unverändert“:** `test-standardansicht.js` nimmt von jeder Ansicht im Standardmodus (alle Missionen und
+Szenen, Energiecheck 1–4, je Abstimmung eine Vorschau, Tag/Nacht, Labor mit fertigem Programm und Versuch B – 39 Ansichten)
+Aufbau, Texte, Attribute und berechnete Gestaltung auf. Die Referenz stammt vom gesicherten Stand `4d27d7f`, aufgenommen vor
+der ersten Änderung. `test.html` vergleicht frisch geladen, nach den Entdecker-Tests im Entdeckermodus (alle Nicht-Technik-
+Ansichten) und nach dem Zurückschalten.
+
+**Rückweg:** Vor einer Übernahme ist nichts zu tun (Bühne unberührt). Nach einer späteren Übernahme: Darstellung auf Standard
+stellen – oder Rückgängig-Commit auf `main`; im Notfall Markierung `vor-entdeckermodus-2026-12-03` bzw. das ZIP.
+
+**Nicht geprüft:** echter Beamer/Leinwand, Verständnis durch Kinder der Klassen 1–2, echter Calliope (das Labor ist eine
+Simulation), Minecraft Education selbst (Export technisch gleich), Bühnenlaptop.
 
 ## Nachbesserung 03 vom 27.11.2026: Lebendige Straßen
 

@@ -35,6 +35,8 @@ import { MISSIONEN, KAMERAS, RUNDGANG } from './daten.js';
 import { unzip, leseLog, leseBatch, leseNbt, schluessel, NACH_SCHLUESSEL, pruefeExport, leseWelt } from './weltleser.js';
 import { Labor, LABOR } from './labor.js';
 import * as BL from './belebung.js';
+import { LATERNEN_KOEPFE, ENERGIE_FLUSS } from './entdecker.js';
+import { standardAnsicht } from './test-standardansicht.js';
 
 const bereiche = document.getElementById('bereiche'), erg = [];
 let liste;
@@ -877,6 +879,205 @@ try {
   pruefe('Leistung: Stillstand zeichnet nichts, wenige Zeichenaufrufe', ruhig === 0 && an.info().aufrufe <= 60, `${ruhig} Bilder in 0,6 s Ruhe, ${an.info().aufrufe} Zeichenaufrufe, ${an.info().dreiecke.toLocaleString('de-DE')} Dreiecke`);
   const t5 = performance.now(); A.gehe(4, 1); A.vorschauSetzen('wohnen', 'A'); const dauer = performance.now() - t5;
   pruefe('Leistung: Vorschau einer Variante baut nur diese Fläche neu (unter 250 ms)', dauer < 250, `${dauer.toFixed(0)} ms`);
+
+  /* ================= D: Entdeckermodus (Klasse 1–2) – Freigabe Phase 2 vom 03.12.2026, Pilot Mission Technik ================= */
+  abschnitt('D · Entdeckermodus (Klasse 1–2) – Pilot Mission Technik');
+  {
+    const REF = (await (await fetch('test-standardansicht-referenz.json', { cache: 'no-store' })).json()).ansichten;
+    const win = () => fr.contentWindow, doc = () => fr.contentWindow.document;
+    const neuLaden = async () => {
+      fr.contentWindow.__alt = true; fr.src = 'index.html?test&d=' + Date.now();
+      for (let k = 0; k < 300 && !(fr.contentWindow && fr.contentWindow.__stadtOk && !fr.contentWindow.__alt); k++) await warte(100);
+      return fr.contentWindow.__stadt;
+    };
+    const abweichend = (ist, nur = () => true) => Object.keys(REF).filter((k) => nur(k) && ist[k] !== REF[k]);
+    const verboten = /Strg|Tab schließen|Taste|\([A-Z]\)|⏎|Regie|doppelklick|Download-Ordner|\/tp\b|Dokumentenkamera|Konfigurator|Ein Klick|– Szene \d|von Hand/i;
+    const leinwand = () => ['#hero', '#panel', '#seite', '#fussnote', '#labor'].map((s) => { const e = doc().querySelector(s); return e && !e.hidden ? e.textContent : ''; }).join(' | ');
+    const tn = () => [...doc().querySelectorAll('#panel .ed-tn')];
+    const ringe = () => [...doc().querySelectorAll('#tafeln .leuchtring')];
+
+    // 1 · Standard unverändert gegenüber dem gesicherten Stand (frisch geladen)
+    let D = await neuLaden();
+    const std1 = await standardAnsicht(win(), warte);
+    const abw1 = abweichend(std1);
+    pruefe('Standardmodus unverändert: alle Ansichten (alle Missionen, Energiecheck 1–4, Vorschauen, Tag/Nacht, Labor) gleich dem gesicherten Stand 4d27d7f – Aufbau, Texte und berechnete Gestaltung',
+      abw1.length === 0 && Object.keys(std1).length === Object.keys(REF).length, abw1.join(' · ') || `${Object.keys(std1).length} Ansichten, Prüfsummen gleich der Referenz`);
+
+    // 2 · Moduswahl nur im Regie-Bereich, Standard voreingestellt, Bestätigung, eigener Speicherplatz
+    const voreinst = D.modus() === 'standard' && !doc().body.classList.contains('entdecker') && !/Entdecker|Klasse 1/.test(leinwand());
+    if (doc().querySelector('#regie').hidden) D.aktion('regie');
+    const modusKnoepfe = () => [...doc().querySelectorAll('#regie button')].filter((b) => /Standard \(Klasse 3–4\)|Entdecker \(Klasse 1–2\)|Wirklich umschalten/.test(b.textContent));
+    const anzahl = modusKnoepfe().length, ausserhalb = [...doc().querySelectorAll('button')].filter((b) => !b.closest('#regie') && /Entdecker|Klasse 1–2/.test(b.textContent)).length;
+    modusKnoepfe().find((b) => /Entdecker/.test(b.textContent)).click(); await warte(30);
+    const nachEinem = D.modus();
+    modusKnoepfe().find((b) => /Wirklich umschalten/.test(b.textContent)).click(); await warte(60);
+    const gespeichert = win().localStorage.getItem('sis-darstellung-v1-test') === 'entdecker' && !/entdecker/i.test(win().localStorage.getItem('sis-stadtkonfigurator-v1-test') || '');
+    const dialog = doc().querySelector('#neuModus').textContent;
+    D.aktion('regie');
+    pruefe('Moduswahl nur im Regie-Bereich: Standard ist Voreinstellung, Umschalten erst nach Bestätigung, eigener Speicherplatz (nicht im Stadtzustand), Hinweis im Dialog „Neu beginnen“',
+      voreinst && anzahl === 2 && ausserhalb === 0 && nachEinem === 'standard' && D.modus() === 'entdecker' && gespeichert && /Entdecker \(Klasse 1–2\)/.test(dialog),
+      `Voreinstellung ${voreinst} · Knöpfe ${anzahl} (außerhalb ${ausserhalb}) · nach 1 Klick ${nachEinem} · Speicher ${gespeichert} · „${dialog}“`);
+
+    // 3 · Szene 1: Frage, Sonne/Mond, Leuchtringe genau auf den Laternenköpfen
+    D.gehe(2, 0); await warte(300);
+    const r1 = ringe().length, t1 = doc().querySelector('#titel').textContent;
+    const kickerWeg = win().getComputedStyle(doc().querySelector('#kicker')).display === 'none' && doc().querySelector('#fussnote').textContent === '';
+    tn()[1].click(); await warte(40); const nachtAn = D.ansicht().nacht && tn()[1].getAttribute('aria-pressed') === 'true' && ringe().length === 16;
+    tn()[0].click(); await warte(40); const tagAn = !D.ansicht().nacht && tn()[0].getAttribute('aria-pressed') === 'true';
+    const aufLampen = LATERNEN_KOEPFE.length === 16 && LATERNEN_KOEPFE.every(([x, y, z]) => D.welt().hole(Math.floor(x), Math.floor(y), Math.floor(z)) === W.ID.lampeAn);
+    pruefe('Szene 1 Laternen: Frage „Wann brauchen wir Licht?“, große Sonne/Mond-Knöpfe schalten Tag und Nacht, 16 Leuchtringe genau auf den Lampen des Modells (auch am Tag), kein Kicker, kein Fußtext',
+      t1 === 'Wann brauchen wir Licht?' && tn().length === 2 && nachtAn && tagAn && r1 === 16 && aufLampen && kickerWeg, `„${t1}“ · ${r1} Ringe · auf Lampen ${aufLampen} · Nacht ${nachtAn} · Tag ${tagAn}`);
+
+    // 4 · Szene 2: Calliope – Erkennen → Entscheiden → Leuchten, schrittweises Programm, nur Sonne/Wolke/Nacht, keine Prozentwerte
+    const L = D.labor;
+    L.neu(win().performance.now()); D.gehe(2, 1); await warte(80);
+    const labText = () => doc().querySelector('#labor').textContent + ' | ' + doc().querySelector('#panel').textContent + ' | ' + doc().querySelector('#hero').textContent;
+    const koepfe = [...doc().querySelectorAll('.labor-kopf h3')].map((x) => x.textContent).join('|');
+    const tests = [...doc().querySelectorAll('.labor-steuerung .labor-knopf')].map((b) => b.textContent.trim());
+    const bau = [];
+    for (let i = 0; i < 4; i++) { bau.push(doc().querySelector('.labor-kopf .bau').textContent); doc().querySelector('.labor-kopf .bau').click(); await warte(15); }
+    const regel = doc().querySelector('.blk.wenn').textContent.replace(/\s+/g, ' ');
+    const regelOk = /WENN\s*dunkel/.test(regel) && /DANN\s*Licht an/.test(regel) && /SONST\s*Licht aus/.test(regel);
+    const ohne = !/%|Schwelle|simuliert|Prozent|Helligkeit/.test(labText()) && !doc().querySelector('.labor-steuerung input') && !/abdecken/i.test(labText());
+    pruefe('Szene 2 Calliope: Erkennen → Entscheiden → Leuchten; Programm Baustein für Baustein („Wenn dunkel: Licht an. Sonst: Licht aus.“); Begriff „programmieren“; nur Sonne, Wolke, Nacht; keine Prozentwerte, Schwelle, Regler oder „simuliert“',
+      koepfe === 'Erkennen|Entscheiden|Leuchten' && bau.join('|') === '＋ WENN|＋ dunkel|＋ DANN|＋ SONST' && regelOk && ohne && tests.length === 4 && /Sonne/.test(tests[0]) && /Wolke/.test(tests[1]) && /Nacht/.test(tests[2]) && /programmieren/.test(doc().querySelector('#titel').textContent),
+      `${koepfe} · ${bau.join(' → ')} · Knöpfe: ${tests.join(', ')} · ohne Zahlen ${ohne}`);
+    const klick = (re) => [...doc().querySelectorAll('.labor-knopf')].find((b) => re.test(b.textContent)).click();
+    const zustand = () => { const n = doc().querySelectorAll('.calliope-svg .led.an').length, lat = doc().querySelector('.labor-karte.laterne').classList.contains('an'), t = doc().querySelector('.ed-licht b').textContent; return n === 25 && lat && t === 'Licht AN' ? 'an' : n === 0 && !lat && t === 'Licht AUS' ? 'aus' : 'UNGLEICH'; };
+    const sieht = () => doc().querySelector('.ed-sicht').dataset.art;
+    const fA = [];
+    klick(/Sonne/); await warte(80); fA.push(zustand() + ':' + sieht());
+    klick(/Nacht/); await warte(80); fA.push(zustand() + ':' + sieht());
+    klick(/Sonne/); await warte(80); fA.push(zustand());
+    klick(/Wolke/); await warte(150); fA.push(zustand() + ':' + sieht()); await warte(2150); fA.push(zustand() + ':' + sieht());
+    pruefe('Szene 2 Versuch A: Calliope-LEDs und Laterne leuchten gleichzeitig (Sonne aus, Nacht an, Sonne aus); kurze Wolke: Licht kurz an, nach 2 s wieder aus; der Sensor zeigt Sonne, Mond oder Wolke',
+      fA.join() === 'aus:sonne,an:nacht,aus,an:wolke,aus:sonne', fA.join(' · '));
+    doc().querySelector('.labor-kopf .bau').click(); await warte(40);                       // ＋ Zeitblock
+    const punkte = () => [...doc().querySelectorAll('.ed-punkte i')], voll = () => punkte().filter((p) => p.classList.contains('an')).length;
+    const bStart = L.modus === 'B' && L.sekunden === 10 && punkte().length === 10 && !doc().querySelector('.ed-warten').hidden && /länger dunkel/.test(doc().querySelector('.blk.wenn').textContent) && !doc().querySelector('#labor select');
+    klick(/Wolke/); await warte(2300); const wolkeB = zustand();
+    klick(/Nacht/); await warte(3250); const n3 = voll(), aus3 = zustand();
+    klick(/Sonne/); await warte(80); const null0 = voll() === 0 && zustand() === 'aus';
+    pruefe('Szene 2 Zeitblock: zehn große Punkte bei 10 s; kurze Wolke → Licht bleibt aus; Nacht → ein Punkt je Sekunde, Licht noch aus; Sonne → Punkte sofort zurück auf null, Licht aus',
+      bStart && wolkeB === 'aus' && n3 === 3 && aus3 === 'aus' && null0, `Start ${bStart} · Wolke ${wolkeB} · nach 3,25 s ${n3} Punkte, ${aus3} · Sonne → ${null0 ? '0 Punkte, aus' : 'FEHLER'}`);
+    D.aktion('regie'); await warte(30);
+    let sel = doc().querySelector('#regie select');
+    sel.value = '4'; sel.dispatchEvent(new (win().Event)('change')); await warte(60);
+    const vier = punkte().length === 4 && L.sekunden === 4 && L.modus === 'B';
+    klick(/Nacht/); await warte(2150); const n2 = voll(), z2 = zustand();
+    await warte(2100); const z4 = zustand(), alle = voll() === 4 && doc().querySelector('.ed-punkte').classList.contains('voll');
+    klick(/Sonne/); await warte(80); const zS = zustand(), n0 = voll();
+    sel = doc().querySelector('#regie select'); sel.value = '10'; sel.dispatchEvent(new (win().Event)('change')); await warte(40);
+    const zehn = punkte().length === 10;
+    D.aktion('regie');
+    pruefe('Szene 2 Wartezeit im Regie-Bereich: 4 Sekunden → vier Punkte; nach 2 s zwei Punkte und aus, nach 4 s alle Punkte und Licht an; Sonne → sofort aus; zurück auf 10 → zehn Punkte',
+      vier && n2 === 2 && z2 === 'aus' && z4 === 'an' && alle && zS === 'aus' && n0 === 0 && zehn, `4 Punkte ${vier} · 2 s: ${n2}/${z2} · 4 s: ${z4}, alle ${alle} · Sonne ${zS}/${n0} · 10 Punkte ${zehn}`);
+
+    // 5 · Szene 3: zwei gleichwertige Bildkarten, Vorschau und Übernahme wie im Standard
+    D.gehe(2, 2); await warte(250);
+    const karten = () => [...doc().querySelectorAll('#panel .ed-karte')];
+    const kt = karten().map((k) => k.querySelector('.ed-kartentitel').textContent).join('|');
+    const r = karten().map((k) => k.getBoundingClientRect());
+    const gleichGross = r.length === 2 && Math.abs(r[0].width - r[1].width) < 1 && Math.abs(r[0].height - r[1].height) < 1;
+    const farbe = (k, s, p) => win().getComputedStyle(s ? k.querySelector(s) : k)[p];
+    const neutral = farbe(karten()[0], '.buchstabe', 'backgroundColor') === farbe(karten()[1], '.buchstabe', 'backgroundColor') && farbe(karten()[0], null, 'borderTopColor') === farbe(karten()[1], null, 'borderTopColor') && farbe(karten()[0], null, 'backgroundColor') === farbe(karten()[1], null, 'backgroundColor');
+    const ohnePC = !/Es ist immer hell|Braucht Sensor|Leuchtet auch|Licht nur, wenn/.test(doc().querySelector('#panel').textContent);
+    const tagNachtBild = karten().every((k) => k.querySelector('.ed-bild svg'));
+    karten()[1].click(); await warte(40);
+    const vorschauB = D.vorschau().laternen === 'sensor' && D.angezeigt.laternen === 'sensor' && karten()[1].getAttribute('aria-pressed') === 'true' && ringe().length === 0;
+    [...doc().querySelectorAll('#panel button')].find((b) => /In Stadt übernehmen/.test(b.textContent)).click(); await warte(40);
+    const gesp = JSON.parse(win().localStorage.getItem('sis-stadtkonfigurator-v1-test') || '{}');
+    const uebernommen = D.Z.beschluesse.laternen === 'sensor' && gesp.beschluesse && gesp.beschluesse.laternen === 'sensor' && karten()[1].classList.contains('beschluss');
+    pruefe('Szene 3 Abstimmung: zwei gleich große, gleich gestaltete Bildkarten „A Immer an“ / „B Nur wenn dunkel“ mit Tag- und Nachtbild, ohne Vor-/Nachteile; Vorschau und Übernahme wie im Standard (derselbe gespeicherte Beschluss)',
+      kt === 'Immer an|Nur wenn dunkel' && gleichGross && neutral && ohnePC && tagNachtBild && vorschauB && uebernommen, `${kt} · gleich groß ${gleichGross} · neutral ${neutral} · ohne Vor-/Nachteile ${ohnePC} · Vorschau ${vorschauB} · übernommen ${uebernommen}`);
+
+    // 6 · Szene 4: Wahl der Kinder in der Stadt, Tag/Nacht vergleichen
+    D.gehe(2, 3); await warte(250);
+    const k4 = doc().querySelector('#panel .ed-karte');
+    const wahl4 = /Nur wenn dunkel/.test(k4.textContent) && k4.classList.contains('beschluss') && D.angezeigt.laternen === 'sensor';
+    const tag4 = ringe().length;
+    tn()[1].click(); await warte(40); const nacht4 = ringe().length, istNacht = D.ansicht().nacht;
+    tn()[0].click(); await warte(40);
+    const ohneZahl4 = !/\d/.test(doc().querySelector('#panel').textContent) && doc().querySelector('#fussnote').textContent === '';
+    pruefe('Szene 4 Ergebnis: zeigt die übernommene Wahl („Nur wenn dunkel“) in der Stadt; Tag: Laternen aus (keine Leuchtringe), Nacht: alle 16 leuchten; keine Zahlen, kein Fußtext',
+      wahl4 && tag4 === 0 && nacht4 === 16 && istNacht && ohneZahl4, `Wahl ${wahl4} · Tag ${tag4} Ringe · Nacht ${nacht4} Ringe · ohne Zahlen ${ohneZahl4}`);
+
+    // 7 · Szene 5: Energiecheck – vier Zustände, Symbole, Batterie lädt tagsüber und gibt abends ab; danach alles wie vorher
+    const an = D.ansicht(), lichtVor = JSON.stringify(an.lichtStand()), beschlVor = JSON.stringify(D.Z.beschluesse), weltVor = D.welt().daten.slice();
+    D.gehe(2, 4); await warte(200);
+    const e = [];
+    for (let k = 0; k < 4; k++) {
+      D.energieSetzen(k); await warte(150);
+      const g = doc().querySelector('.ed-grafik svg');
+      e.push({ titel: doc().querySelector('#titel').textContent, wege: [...g.querySelectorAll('[data-weg]')].map((x) => x.dataset.weg).sort().join('+'), punkte: g.querySelectorAll('animateMotion').length,
+        batterie: g.querySelector('.ladung')?.getAttribute('class') || '-', pfeil: g.querySelector('.ladung') ? g.innerHTML.includes('M540 138') ? 'hoch' : 'runter' : '-', licht: an.energie,
+        kachel: [...doc().querySelectorAll('.ed-stufe')].findIndex((x) => x.getAttribute('aria-pressed') === 'true'), symbole: doc().querySelectorAll('.ed-stufe svg').length });
+    }
+    const erwartet = ['Was ist passiert?', 'Sonne und Wind', 'Es wird Abend', 'Die Stadt leuchtet!'];
+    const ok7 = e.every((x, k) => x.titel === erwartet[k] && x.licht === k + 1 && x.kachel === k && x.symbole === 5 && x.wege === [...ENERGIE_FLUSS[k + 1]].sort().join('+') && x.punkte === ENERGIE_FLUSS[k + 1].length * 4)
+      && e[0].batterie === '-' && e[1].batterie === 'ladung s2' && e[1].pfeil === 'hoch' && /sonneSpeicher/.test(e[1].wege) && e[2].batterie === 'ladung s3' && e[2].pfeil === 'runter' && /speicherStadt/.test(e[2].wege) && !/sonne/.test(e[2].wege) && /netzStadt/.test(e[3].wege);
+    D.gehe(3, 0); await warte(60);
+    const nachher = JSON.stringify(an.lichtStand()) === lichtVor && JSON.stringify(D.Z.beschluesse) === beschlVor && D.welt().daten.every((v, k) => v === weltVor[k]) && JSON.parse(JSON.stringify(an.lichtStand())).energieSichtbar === false;
+    pruefe('Szene 5 Energiecheck: vier Zustände mit großen Symbolen (Strom weg · Sonne und Wind · Abend · Stadt leuchtet); Batterie nimmt tagsüber Energie auf und gibt sie abends ab; 3D-Animation wie im Standard; danach Licht, Stadt und Beschlüsse exakt wie vorher',
+      ok7 && nachher, e.map((x, k) => `${k + 1}: „${x.titel}“ ${x.wege || 'kein Fluss'} · Batterie ${x.batterie} ${x.pfeil}`).join(' · ') + ` · danach wie vorher ${nachher}`);
+
+    // 8 · Lesbarkeit und Platz: alle Technik-Ansichten in 16:9 ohne Überlauf, große Schrift, keine Bedienwörter, 3D-Bühne frei
+    const faelle = [[0], [1], [2], [3], [4, 0], [4, 1], [4, 2], [4, 3]], probleme = [], funde = [];
+    let kleinste = 99;
+    for (const [s2, stf] of faelle) {
+      D.gehe(2, s2); if (stf != null) D.energieSetzen(stf);
+      if (s2 === 1) { for (let i = 0; i < 4; i++) doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true })); doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'b', bubbles: true })); }
+      await warte(120);
+      const cqh = doc().querySelector('#buehne').clientHeight / 100, name = `2.${s2}${stf != null ? '·' + (stf + 1) : ''}`;   // Layoutmaß (der Testrahmen ist verkleinert dargestellt)
+      for (const sel2 of ['#hero', '#panel', '.fuss', '.labor-karte', '.prog', '.labor-steuerung', '.ed-energie', '.ed-wahl']) for (const el of doc().querySelectorAll(sel2)) {
+        if (el.hidden || el.closest('[hidden]')) continue;
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) probleme.push(`${name} ${sel2}`);
+      }
+      for (const el of doc().querySelectorAll('#hero *, #panel *, #labor *')) {
+        if (el.closest('svg') || !el.getClientRects().length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;   // nur wirklich gezeichnete Texte
+        const cs = win().getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        kleinste = Math.min(kleinste, parseFloat(cs.fontSize) / cqh);
+      }
+      const t = leinwand().match(verboten); if (t) funde.push(`${name}: „${t[0]}“`);
+      const sz = doc().querySelector('#szene').getBoundingClientRect(), pn = doc().querySelector('#panel').getBoundingClientRect();
+      if (!doc().querySelector('#panel').hidden && pn.top < sz.bottom - 1) probleme.push(`${name} Bedienfeld über der Bühne`);
+      const szHoch = doc().querySelector('#szene').clientHeight;
+      if (s2 !== 1 && szHoch < 30 * cqh) probleme.push(`${name} 3D-Bühne nur ${(szHoch / cqh).toFixed(0)} cqh hoch`);
+    }
+    pruefe('Lesbarkeit in 16:9: alle Technik-Ansichten im Entdeckermodus ohne Überlauf, kleinste Schrift auf der Leinwand ≥ 1,8 % der Bühnenhöhe, keine Bedienwörter, 3D-Bühne frei und groß genug',
+      probleme.length === 0 && funde.length === 0 && kleinste >= 1.79, [...probleme, ...funde].join(' · ') || `${faelle.length} Ansichten · kleinste Schrift ${kleinste.toFixed(2)} cqh`);
+
+    // 9 · Moduswechsel zehnmal: nichts wird zurückgesetzt
+    L.neu(win().performance.now()); D.gehe(1, 2); D.uebernehmen('spielplatz', 'gruen'); D.gehe(2, 1); await warte(40);
+    doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true })); doc().body.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true }));
+    L.setSekunden(7, win().performance.now()); await warte(30);
+    const vor = { b: JSON.stringify(D.Z.beschluesse), pos: JSON.stringify(D.pos()), stufe: L.stufe, sek: L.sekunden, ang: JSON.stringify(D.angezeigt), sp: win().localStorage.getItem('sis-stadtkonfigurator-v1-test') };
+    const wechsel = [];
+    for (let k = 0; k < 10; k++) { const ziel = D.modus() === 'entdecker' ? 'standard' : 'entdecker'; D.modusSetzen(ziel); await warte(40); wechsel.push(D.modus() === ziel && !!doc().querySelector(ziel === 'entdecker' ? '.ed-labor' : '.labor-buehne:not(.ed-labor)')); }
+    const nach = { b: JSON.stringify(D.Z.beschluesse), pos: JSON.stringify(D.pos()), stufe: L.stufe, sek: L.sekunden, ang: JSON.stringify(D.angezeigt), sp: win().localStorage.getItem('sis-stadtkonfigurator-v1-test') };
+    pruefe('Moduswechsel zehnmal hin und her (mitten im Labor): Beschlüsse, Position, Calliope-Programm (2 Bausteine, 7 Sekunden), Stadtzustand und Speicher bleiben unverändert',
+      wechsel.every(Boolean) && JSON.stringify(vor) === JSON.stringify(nach) && L.stufe === 2 && L.sekunden === 7, `${wechsel.map(Number).join('')} · ${JSON.stringify(vor) === JSON.stringify(nach) ? 'alles gleich' : 'GEÄNDERT'}`);
+
+    // 10 · Entdeckermodus ändert nur Mission Technik; „Neu beginnen“ behält die Darstellung
+    if (D.modus() !== 'entdecker') D.modusSetzen('entdecker');
+    const ent = await standardAnsicht(win(), warte);
+    const andere = abweichend(ent, (k) => !k.startsWith('2.')), technik = Object.keys(REF).filter((k) => k.startsWith('2.'));
+    pruefe('Entdeckermodus ändert nur Mission Technik: alle anderen Missionen und Szenen erscheinen exakt wie im Standard; „Neu beginnen“ behält die gewählte Darstellung',
+      andere.length === 0 && technik.every((k) => ent[k] !== REF[k]) && D.modus() === 'entdecker', andere.join(' · ') || `${Object.keys(REF).length - technik.length} Ansichten anderer Missionen gleich, ${technik.length} Technik-Ansichten vereinfacht`);
+
+    // 11 · Minecraft-Export: unabhängig von der Darstellung
+    D.gehe(1, 2); D.uebernehmen('spielplatz', 'gruen'); D.gehe(2, 2); D.vorschauSetzen('laternen', 'sensor'); D.uebernehmen('laternen', 'sensor');
+    const xE = await D.weltErstellen({ laden: false });
+    D.modusSetzen('standard'); await warte(30);
+    const xS = await D.weltErstellen({ laden: false });
+    pruefe('Minecraft-Export im Entdeckermodus: gleiche Beschlüsse, gleiche Prüfung, gleiche Dateigröße wie im Standard',
+      xE.pruefung.ok && xS.pruefung.ok && JSON.stringify(xE.beschluesse) === JSON.stringify(xS.beschluesse) && xE.groesse === xS.groesse && JSON.stringify(xE.pruefung.punkte) === JSON.stringify(xS.pruefung.punkte), `${Math.round(xE.groesse / 1024)} KB / ${Math.round(xS.groesse / 1024)} KB`);
+
+    // 12 · Zurück auf Standard: wieder exakt der gesicherte Stand
+    const std2 = await standardAnsicht(win(), warte);
+    const abw2 = abweichend(std2);
+    pruefe('Zurück auf Standard: alle Ansichten wieder exakt wie im gesicherten Stand', abw2.length === 0 && D.modus() === 'standard', abw2.join(' · ') || `${Object.keys(std2).length} Ansichten gleich`);
+  }
 } catch (err) {
   abschnitt('Fehler');
   pruefe('Ausnahme', false, err.stack || err.message);

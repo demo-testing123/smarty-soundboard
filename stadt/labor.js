@@ -120,8 +120,8 @@ function s(tag, attrs = {}, ...kinder) {
 const sek = (ms) => (Math.floor(ms / 100) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const mischen = (a, b, x) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - x) + parseInt(b.slice(1 + i, 3 + i), 16) * x).toString(16).padStart(2, '0')).join('');
 
-// Schematischer Calliope mini: Platine mit Kontakten, Tasten A und B, 5×5-LED-Matrix
-function calliopeSvg() {
+// Schematischer Calliope mini: Platine mit Kontakten, Tasten A und B, 5×5-LED-Matrix (auch vom Entdeckermodus genutzt)
+export function calliopeSvg() {
   const punkte = [];
   for (let i = 0; i < 12; i++) { const r = i % 2 ? 66 : 88, w = (i * 30 - 90) * Math.PI / 180; punkte.push(`${(100 + r * Math.cos(w)).toFixed(1)},${(100 + r * Math.sin(w)).toFixed(1)}`); }
   const leds = [];
@@ -137,8 +137,8 @@ function calliopeSvg() {
   return { svg, leds };
 }
 
-// Straßenlaterne in einer Tag-/Nachtumgebung
-function laterneSvg() {
+// Straßenlaterne in einer Tag-/Nachtumgebung (auch vom Entdeckermodus genutzt)
+export function laterneSvg() {
   const sterne = s('g', { class: 'sterne' }, ...[[24, 30], [52, 18], [84, 40], [150, 22], [176, 46], [30, 70]].map(([x, y]) => s('circle', { cx: x, cy: y, r: 1.6 })));
   const himmel = s('rect', { x: 0, y: 0, width: 200, height: 170, class: 'himmel' });
   const sonne = s('circle', { cx: 52, cy: 46, r: 17, class: 'sonne' });

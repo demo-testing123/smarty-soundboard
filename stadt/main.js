@@ -7,6 +7,7 @@ import { BEREICHE, BEREICH_IDS, stadtFuer, vorlage, einsetzen, einkaufsweg, eink
 import { befehle, bauauftrag, alleBauauftraege, stadtMcworld, ALLGEMEIN, tp, START, REGIERAUM } from './minecraft-ausgabe.js';
 import { pruefeExport } from './weltleser.js';
 import { Labor, laborAnsicht } from './labor.js';
+import { MODUS_SCHLUESSEL, MODI, modusLesen, modusSpeichern, LATERNEN_KOEPFE, entdeckerTeil, entdeckerLabor, entdeckerRegie } from './entdecker.js';
 
 const $ = (s) => document.querySelector(s);
 function h(tag, attrs = {}, ...kinder) {
@@ -28,6 +29,12 @@ function h(tag, attrs = {}, ...kinder) {
 const TEST = new URLSearchParams(location.search).has('test');
 if (TEST) try { localStorage.removeItem(SPEICHER_SCHLUESSEL + '-test'); } catch { /* ohne Speicher */ }
 const Z = TEST ? new Zustand(undefined, SPEICHER_SCHLUESSEL + '-test') : new Zustand();
+// Darstellung (Freigabe Phase 2 vom 03.12.2026): Standard (Kl. 3–4, Voreinstellung) oder Entdecker (Kl. 1–2, Pilot Technik).
+// Eigener Speicherplatz – nie im Stadtzustand; Umschalten ändert nur die Anzeige, nie Beschlüsse, Programm oder Stadt.
+const MODUS_KEY = TEST ? MODUS_SCHLUESSEL + '-test' : MODUS_SCHLUESSEL;
+if (TEST) try { localStorage.removeItem(MODUS_KEY); } catch { /* ohne Speicher */ }
+let modus = modusLesen(MODUS_KEY), modusBereit = null;
+const edFuer = (st) => (modus === 'entdecker' && st.entdecker ? st.entdecker : null);
 let ansicht = null, welt = null;
 const angezeigt = {};                    // Bereich → aktuell in 3D gezeigte Variante
 let pos = { mission: 0, schritt: 0 };
@@ -53,6 +60,8 @@ for (const v of ['A', 'B', 'C']) {
 const ladenTafeln = (v) => LAEDEN[v].map((_, i) => `laden${v}${i}`);
 // Energiecheck-Tafeln an den eingeblendeten Modellen
 for (const [k, text] of [['solar', 'Solardach'], ['windrad', 'Windrad'], ['speicher', 'Batteriespeicher'], ['netz', 'Stromnetz']]) TAFELN_ALLE['e_' + k] = { text, pos: ENERGIE_ORTE.tafeln[k] };
+// Entdeckermodus: Leuchtringe über den 16 Laternenköpfen der Hauptstraße (nur Darstellung)
+const RINGE = LATERNEN_KOEPFE.map((pos, i) => { TAFELN_ALLE['ring' + i] = { ring: true, pos }; return 'ring' + i; });
 // Vorschaubilder der Auswahlkarten: nur den Teil der Fläche zeigen, um den es geht
 const BILD_AUSSCHNITT = { 'zukunft:A': [55, -18, 80, -1], 'zukunft:B': [80, -21, 95, -13] };
 
@@ -149,6 +158,21 @@ function energieSetzen(i) {
   ansicht.setzeEnergie(energieStufe + 1);
   anzeigen();
 }
+// Darstellung umschalten (nur aus dem Regie-Bereich): zeichnet nur neu – Beschlüsse, Position, Calliope-Programm, Vorschau,
+// Energiecheck-Zustand und Stadt bleiben, wie sie sind. Nacht bleibt nur, wo die neue Darstellung Tag/Nacht anbietet.
+function modusSetzen(m) {
+  m = m === 'entdecker' ? 'entdecker' : 'standard';
+  modusBereit = null;
+  if (m === modus) return;
+  modus = m;
+  modusSpeichern(m, MODUS_KEY);
+  const st = schritt();
+  if (nacht && !st.tagNacht && !edFuer(st)?.tagNacht) nachtSetzen(false);
+  neuModusText();
+  anzeigen();
+  if (kameraKey) kameraZeigen(kameraKey);
+}
+function neuModusText() { const p = $('#neuModus'); if (p) p.textContent = `Aktive Darstellung: ${MODI[modus]} – umstellen im Regie-Bereich unter „Darstellung“.`; }
 // Kompakte Auswahl (Schwebebahn/Flugtaxi): ein Klick wählt und speichert
 function auswahlSetzen(b, v) {
   if (Z.beschluesse[b] === v) { melden(`Schon gewählt: ${beschlussText(b, v) || v}`); return; }
@@ -282,6 +306,8 @@ function seiteListe(titel, punkte, modell) {
 }
 function anzeigen() {
   const m = mission(), s = schritt();
+  const ed = edFuer(s);                                 // Entdeckermodus und diese Szene hat Entdecker-Inhalt
+  document.body.classList.toggle('entdecker', !!ed);
   leisteZeichnen();
   // Kopfzone: Kicker, Titel (Leitfrage), eine Unterzeile, Beschluss-Marken
   const hero = $('#hero');
@@ -292,6 +318,13 @@ function anzeigen() {
   const unterzeile = es ? es.text : s.text;
   $('#intro').textContent = unterzeile || '';
   $('#intro').hidden = !unterzeile;
+  if (ed) {                                             // Entdecker: nur die kurze Frage, kein Kicker
+    const et = es && ed.stufen ? ed.stufen[energieStufe] : ed;
+    $('#kicker').textContent = '';
+    $('#titel').textContent = et.titel;
+    $('#intro').textContent = et.text || '';
+    $('#intro').hidden = !et.text;
+  }
   $('#marken').replaceChildren(...(['finale', 'export'].includes(s.art) ? [] : markenFuer(m)));
   // Fußleiste: Hinweise
   const fn = $('#fussnote');
@@ -299,7 +332,7 @@ function anzeigen() {
   if (vorherAn) teile.push(h('b', {}, 'Vorher: '), 'so sah die Stadt grau aus. ');
   else if (Object.entries(vorschau).some(([b, v]) => v !== Z.variante(b))) teile.push(h('b', {}, 'Vorschau – noch nicht übernommen. '));
   if (s.fussnote) teile.push(s.fussnote);
-  fn.replaceChildren(...teile);   // Publikumsansicht: keine Bedienhinweise – „Gespeicherter Stand“ steht in der Regie (Taste I)
+  fn.replaceChildren(...(ed ? [] : teile));   // Entdecker: Hinweise stehen in der Regie. Publikumsansicht: keine Bedienhinweise – „Gespeicherter Stand“ steht in der Regie (Taste I)
   // Bereiche je Schrittart
   const panel = $('#panel'), seite = $('#seite');
   panel.replaceChildren(); seite.replaceChildren();
@@ -366,7 +399,7 @@ function anzeigen() {
     if (t && t.tafel) tafelKeys.push(t.tafel);
   }
 
-  if (s.art === 'energie') {
+  if (s.art === 'energie' && !ed) {
     const i = energieStufe, n = s.stufen.length;
     panel.append(h('div', { class: 'energie-stufen', style: `--n:${n}` }, ...s.stufen.map((st, k) => h('button', {
       type: 'button', class: `stufe-kachel s${k + 1}`, 'aria-pressed': String(k === i), 'aria-current': k === i ? 'step' : null, title: `Zustand ${k + 1}: ${st.kurz}`, onclick: () => energieSetzen(k),
@@ -380,7 +413,7 @@ function anzeigen() {
     if (i >= 2) tafelKeys.push('e_speicher', 'e_netz');
   }
 
-  if (s.art === 'wahl') {
+  if (s.art === 'wahl' && !ed) {
     const b = s.bereich;
     const karten = h('div', { class: `karten ${s.optionen.length === 2 ? 'zwei' : 'drei'}`, style: `--n:${s.optionen.length}` });
     for (const o of s.optionen) {
@@ -442,7 +475,7 @@ function anzeigen() {
     panel.append(reihe); panel.hidden = false;
   }
 
-  if (s.art === 'schalter') {
+  if (s.art === 'schalter' && !ed) {
     const b = s.bereich, gezeigt = vorschau[b] || Z.variante(b);
     const knopf = (v, text) => h('button', { type: 'button', 'aria-pressed': String(gezeigt === v), onclick: () => vorschauSetzen(b, v) }, text);
     reihe.append(h('span', { class: 'gruppe' }, knopf(s.vorher, s.vorherText || 'Vorher'), knopf(s.nachher, s.nachherText || 'Nachher')));
@@ -500,9 +533,18 @@ function anzeigen() {
 
   if (s.art === 'export') exportZeichnen(panel, seite);
 
+  // Entdeckermodus (Technik): eigenes, vereinfachtes Bedienfeld – dieselben Handlungen wie im Standard
+  if (ed && !istLabor) {
+    entdeckerTeil({ s, ed, panel, Z, vorschau, nacht, energieStufe, statusMarke,
+      tun: { nacht: (an) => { nachtSetzen(an); anzeigen(); }, vorschau: vorschauSetzen, uebernehmen, energie: energieSetzen } });
+    panel.hidden = !panel.childElementCount;
+    if (ed.leuchtringe && (sollStand().laternen === 'immer' || nacht)) tafelKeys.push(...RINGE);
+    if (s.art === 'energie') { if (energieStufe >= 1) tafelKeys.push('e_solar', 'e_windrad'); if (energieStufe >= 2) tafelKeys.push('e_speicher', 'e_netz'); }
+  }
+
   if (istLabor) {
-    if (s.kette) panel.append(h('div', { class: 'kette' }, ...s.kette.flatMap((t, i) => [i ? h('i', {}, '→') : null, h('span', {}, t)])));
-    laborSicht = laborAnsicht(labor, { uhr, geaendert: () => { if (!$('#regie').hidden) regieZeichnen(); } });
+    if (s.kette && !ed) panel.append(h('div', { class: 'kette' }, ...s.kette.flatMap((t, i) => [i ? h('i', {}, '→') : null, h('span', {}, t)])));
+    laborSicht = (ed ? entdeckerLabor : laborAnsicht)(labor, { uhr, geaendert: () => { if (!$('#regie').hidden) regieZeichnen(); } });
     laborEl.replaceChildren(laborSicht.szene);
     panel.append(laborSicht.steuerung); panel.hidden = false;
     if (!laborTimer) laborTimer = setInterval(() => { if (laborSicht) laborSicht.aktualisieren(uhr()); }, 50);
@@ -598,7 +640,8 @@ function tafelnSetzen(keys) {
   tafelEls = keys.filter((k) => TAFELN_ALLE[k]).map((k) => {
     const t = TAFELN_ALLE[k];
     let el;
-    if (t.ziel && !t.name) el = h('div', { class: 'tafel ziel', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}`, title: t.titel || null }, t.buchstabe);
+    if (t.ring) el = h('div', { class: 'leuchtring' });           // Entdeckermodus: Laterne leuchtet
+    else if (t.ziel && !t.name) el = h('div', { class: 'tafel ziel', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}`, title: t.titel || null }, t.buchstabe);
     else if (t.ziel) el = h('div', { class: 'tafel ziel mitname', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, h('span', { class: 'b' }, t.buchstabe), t.text);
     else el = h('div', { class: `tafel ${t.gross ? 'gross' : ''}` }, t.buchstabe ? h('span', { class: 'b', style: `background:${BUCHSTABEN_FARBE[t.buchstabe]}` }, t.buchstabe) : null, t.text);
     return { el, pos: t.pos };
@@ -642,8 +685,11 @@ function regieZeichnen() {
   }));
   const mehrheit = m.schritte.some((x) => x.art === 'wahl') ? h('div', { class: 'reihe' }, 'Mehrheit merken:', ...['A', 'B', 'C'].slice(0, (m.schritte.find((x) => x.art === 'wahl').optionen || []).length).map((b) =>
     h('button', { type: 'button', 'aria-pressed': String(Z.mehrheit[m.id] === b), onclick: () => { Z.merkeMehrheit(m.id, Z.mehrheit[m.id] === b ? null : b); anzeigen(); } }, b))) : null;
+  const ed = edFuer(s);
   r.replaceChildren(...[    // flach und ohne null: replaceChildren würde Listen als „[object …]“ und null als „null“ schreiben
     h('h2', {}, m.titel), h('div', { class: 'mono', style: 'font-size:1.4cqh;color:#44666c' }, `Typ: ${m.typ}`),
+    regieDarstellung(),
+    ed ? entdeckerRegie({ s, ed, labor, uhr, neu: () => anzeigen() }) : null,
     h('h3', {}, 'Drehbuch-Stichworte'), h('ul', {}, ...(s.regie || ['—']).map((x) => h('li', {}, x))),
     s.art === 'export' ? exportRegie() : null,
     s.art === 'labor' ? [h('h3', {}, 'Calliope-Labor'), h('p', { class: 'stand' }, `Programm: ${labor.stufe} von 4 Blöcken · Versuch ${labor.modus}${labor.verbessert ? '' : ' (Zeitblock noch nicht ergänzt)'} · ${labor.sekunden} Sekunden`),
@@ -661,6 +707,26 @@ function regieZeichnen() {
     h('div', { class: 'tasten' }, ...[['0–7', 'Szene/Mission'], ['← →', 'Schritt / Energiecheck-Zustand'], ['A B C', 'Vorschau / Auswahl / Labor-Versuch'], ['Enter', 'In Stadt übernehmen / Labor: nächster Block'], ['V', 'Vorher/Nachher'], ['G', 'Gesamtansicht'], ['S', 'Zur Szene'], ['N', 'Tag/Nacht'], ['R', 'Regen'], ['M', 'Minecraft'], ['H', 'Bedienung aus/an'], ['I', 'Regie'], ['F', 'Vollbild'], ['Esc', 'Vorschau weg']].map(([k, t]) => h('div', {}, h('kbd', {}, k), ' ', t))),
     h('h3', {}, 'Verlauf'), h('ul', {}, ...Z.verlauf.slice(-8).reverse().map(([t, x]) => h('li', {}, `${t} ${x}`))),
   ].flat(2).filter((x) => x != null));
+}
+
+// Regie: Darstellung wählen (Standard ist Voreinstellung). Erst der zweite Klick schaltet um – kein versehentlicher Wechsel.
+function regieDarstellung() {
+  const knopf = (mm) => h('button', {
+    type: 'button', 'aria-pressed': String(modus === mm), class: modusBereit === mm ? 'sicher' : null,
+    onclick: () => {
+      if (modus === mm) return;
+      if (modusBereit !== mm) {
+        modusBereit = mm; regieZeichnen();
+        clearTimeout(regieDarstellung.t); regieDarstellung.t = setTimeout(() => { modusBereit = null; if (!$('#regie').hidden) regieZeichnen(); }, 3500);
+        return;
+      }
+      clearTimeout(regieDarstellung.t); modusSetzen(mm);
+    },
+  }, modusBereit === mm ? 'Wirklich umschalten?' : MODI[mm]);
+  return [h('h3', {}, 'Darstellung'), h('div', { class: 'reihe' }, knopf('standard'), knopf('entdecker')),
+    h('p', { class: 'stand' }, modus === 'entdecker'
+      ? 'Entdecker (Pilot): vereinfacht nur in Mission Technik – die anderen Missionen erscheinen wie im Standard. Umschalten ändert nur die Darstellung.'
+      : 'Standard ist die Voreinstellung. Umschalten ändert nur die Darstellung – Beschlüsse, Programm und Stadt bleiben erhalten.')];
 }
 
 /* ---------- Minecraft-Bauauftrag ---------- */
@@ -779,6 +845,7 @@ async function start() {
   document.addEventListener('keydown', tasten);
   document.querySelectorAll('dialog .schliessen').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#neuJa').addEventListener('click', () => { $('#neu').close(); neuBeginnen(); });
+  neuModusText();
   $('#textLaden').addEventListener('click', () => herunterladen(alleBauauftraege(), 'START-IT-SMART_Bauauftraege.txt', 'text/plain;charset=utf-8'));
   $('#mcworldLaden').addEventListener('click', async () => {
     const st2 = $('#bauStatus');
@@ -796,7 +863,7 @@ async function start() {
   }
   const naechstes = () => { const x = vorbereiten.shift(); if (!x) return; bildFuer(...x); setTimeout(naechstes, 60); };
   setTimeout(naechstes, 800);
-  window.__stadt = { Z, ansicht: () => ansicht, welt: () => welt, gehe, weiter, zurueck, uebernehmen, vorschauSetzen, sollStand, angezeigt, pos: () => ({ ...pos }), vorschau: () => ({ ...vorschau }), nachtSetzen, neuBeginnen, resetMission, aktion, wegLaenge, alleWege, station, tafeln: () => tafelEls.map((t) => t.el.textContent), weltErstellen, exportStand: () => exportStand, sollStand, kameraKey: () => kameraKey, energieSetzen, energieStufe: () => energieStufe, auswahlSetzen, labor, laborLaeuft: () => !!laborTimer };
+  window.__stadt = { Z, ansicht: () => ansicht, welt: () => welt, gehe, weiter, zurueck, uebernehmen, vorschauSetzen, sollStand, angezeigt, pos: () => ({ ...pos }), vorschau: () => ({ ...vorschau }), nachtSetzen, neuBeginnen, resetMission, aktion, wegLaenge, alleWege, station, tafeln: () => tafelEls.map((t) => t.el.textContent), weltErstellen, exportStand: () => exportStand, sollStand, kameraKey: () => kameraKey, energieSetzen, energieStufe: () => energieStufe, auswahlSetzen, labor, laborLaeuft: () => !!laborTimer, modus: () => modus, modusSetzen };
   window.__stadtOk = true;
 }
 start().catch((e) => {

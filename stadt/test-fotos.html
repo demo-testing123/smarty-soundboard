@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Abnahme-Fotos</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #10292c; } iframe { display: block; width: 100vw; height: 100vh; border: 0; }</style>
+</head>
+<body>
+<!-- Prüfhilfe (nur für die Abnahme): stellt eine Szene im Testmodus ein, damit ein Bildschirmfoto in voller Größe entsteht
+     (z. B. chrome --headless=new --window-size=1920,1080 --screenshot … "test-fotos.html?foto=e5-2"). Ändert nichts am Stand der Regie. -->
+<iframe id="app" title="Stadt-Konfigurator im Testmodus"></iframe>
+<script type="module">
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+const p = new URLSearchParams(location.search), foto = p.get('foto') || 'e1';
+const fr = document.getElementById('app');
+fr.src = 'index.html?test';
+for (let k = 0; k < 300 && !(fr.contentWindow && fr.contentWindow.__stadtOk); k++) await warte(100);
+const A = fr.contentWindow.__stadt, doc = fr.contentWindow.document, win = fr.contentWindow;
+const taste = (key) => doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true }));
+const klick = (re) => [...doc.querySelectorAll('.labor-knopf')].find((b) => re.test(b.textContent)).click();
+const [art, nr] = [foto[0], foto.slice(1)];                    // e = Entdecker, s = Standard
+if (art === 'e' && A.modusSetzen) A.modusSetzen('entdecker');
+const ablauf = {
+  '1': async () => { A.gehe(2, 0); },
+  '2a': async () => { A.gehe(2, 1); await warte(100); for (let i = 0; i < 4; i++) taste('Enter'); await warte(100); klick(/Nacht|Anhaltende Dunkelheit/); },
+  // Zeitblock mitten im Zählen: nach gut 4 s alle Zeitgeber im Rahmen anhalten (Chrome headless fotografiert erst am Ende seiner Zeit)
+  '2b': async () => { A.gehe(2, 1); await warte(100); for (let i = 0; i < 4; i++) taste('Enter'); taste('b'); await warte(100); klick(/Nacht|Anhaltende Dunkelheit/); await warte(4300); for (let i = 1; i < 20000; i++) win.clearInterval(i); },
+  '3': async () => { A.gehe(2, 2); A.vorschauSetzen('laternen', 'sensor'); },
+  '4': async () => { A.gehe(2, 2); A.vorschauSetzen('laternen', 'sensor'); A.uebernehmen('laternen', 'sensor'); A.gehe(2, 3); await warte(100); A.aktion('nacht'); },
+  '5-1': async () => { A.gehe(2, 4); },
+  '5-2': async () => { A.gehe(2, 4); A.energieSetzen(1); },
+  '5-3': async () => { A.gehe(2, 4); A.energieSetzen(2); },
+  '5-4': async () => { A.gehe(2, 4); A.energieSetzen(3); },
+};
+await ablauf[nr]();
+await warte(3500);                                             // Kameraflug, Ladeanzeige der Batterie
+const an = A.ansicht(); if (an.flug) { an.kam = { ...an.flug.nach, ziel: [...an.flug.nach.ziel] }; an.flug = null; an._kameraSetzen(); }
+await warte(400);
+document.title = 'fertig ' + foto;
+</script>
+</body>
+</html>

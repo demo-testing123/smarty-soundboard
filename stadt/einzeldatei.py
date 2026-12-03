@@ -25,6 +25,7 @@ MODULE = {   # fester Name → Datei
     'sis/weltleser': 'stadt/weltleser.js',
     'sis/labor': 'stadt/labor.js',
     'sis/belebung': 'stadt/belebung.js',
+    'sis/entdecker': 'stadt/entdecker.js',
     'sis/main': 'stadt/main.js',
 }
 NACH_DATEI = {v: k for k, v in MODULE.items()}

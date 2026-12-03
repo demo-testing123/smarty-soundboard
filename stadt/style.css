@@ -399,3 +399,100 @@ button:disabled { opacity: .45; cursor: default; }
 .labor-steuerung.aus > :not(.labor-gesperrt) { visibility: hidden; }   /* Testknöpfe erst, wenn das Programm fertig ist */
 .labor-steuerung button:disabled, .labor-steuerung input:disabled { cursor: not-allowed; }
 .labor-gesperrt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6cqh; font-weight: 800; color: var(--muted); border: .3cqh dashed #a9c2be; border-radius: 1.1cqh; background: #ffffffa6; }
+
+/* ---------- Entdeckermodus (Klasse 1–2), Pilot Mission Technik – Freigabe Phase 2 vom 03.12.2026 ----------
+ * Alle Regeln unten gelten nur, wenn body die Klasse „entdecker“ trägt (Entdeckermodus UND Szene mit Entdecker-Inhalt).
+ * Im Standardmodus greift keine davon. Einzige Ausnahme: .regie button.sicher (Bestätigung beim Umschalten der
+ * Darstellung – nur im Regie-Bereich, die Klasse gab es dort vorher nicht). Große, kontrastreiche Elemente; Zustände
+ * nie nur über Farbe (Rahmen, Haken, Symbol). */
+.regie button.sicher { background: #f6d6cc; border-color: #c97a64; }
+body.entdecker .hero { padding: 1.3cqh 2.4cqh; }
+body.entdecker .hero .kicker { display: none; }
+body.entdecker .hero h1 { font-size: 5.4cqh; line-height: 1.05; letter-spacing: -.03em; margin: .2cqh 0; }
+body.entdecker .hero .intro { font-size: 2.8cqh; }
+body.entdecker .marken { display: none; }           /* Beschluss zeigen die Bildkarten mit Haken */
+body.entdecker .tafel { font-size: 2.6cqh; padding: .6cqh 1.4cqh; border: .25cqh solid #1d3f47; }
+body.entdecker .ed-ikon { display: inline-grid; place-items: center; flex: none; }
+body.entdecker .ed-ikon svg { width: 4.4cqh; height: 4.4cqh; display: block; }
+
+/* Leuchtringe über den Laternenköpfen (Szenen 1, 3, 4) */
+body.entdecker .leuchtring {
+  position: absolute; width: 5.4cqh; height: 5.4cqh; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fffbe0 0 20%, #ffd24a 32%, #ffc93c88 52%, #ffc93c00 72%); border: .3cqh solid #e59a00;
+  box-shadow: 0 0 1.8cqh #ffc93caa; animation: edRing 1.8s ease-in-out infinite;
+}
+@keyframes edRing { 50% { transform: translate(-50%, -50%) scale(1.18); } }
+
+/* Große Tag-/Nacht-Knöpfe */
+body.entdecker .ed-reihe { display: flex; justify-content: center; }
+body.entdecker .ed-tagnacht { display: flex; gap: 1.6cqh; }
+body.entdecker .ed-tagnacht.senkrecht { flex-direction: column; justify-content: center; }
+body.entdecker .ed-tn {
+  position: relative; display: inline-flex; align-items: center; gap: 1.4cqh; min-width: 27cqh; min-height: 9.6cqh; padding: .8cqh 2.4cqh .8cqh 1.4cqh;
+  font: 800 3.4cqh DM, sans-serif; color: var(--ink); background: #fff; border: .35cqh solid #9fb6b3; border-radius: 1.6cqh; box-shadow: 0 .4cqh 0 #c5d6d3;
+}
+body.entdecker .ed-tn .ed-ikon svg { width: 7cqh; height: 7cqh; }
+body.entdecker .ed-tn[aria-pressed='true'] { background: #fff3d6; border-color: var(--gold-dunkel); outline: .45cqh solid var(--gold); box-shadow: 0 .4cqh 0 #bd8f3d; }
+body.entdecker .ed-tn[aria-pressed='true']::after { content: '✓'; position: absolute; right: .6cqh; top: .6cqh; width: 3.4cqh; height: 3.4cqh; border-radius: 50%; display: grid; place-items: center; background: var(--gold); border: .25cqh solid #fff; color: #193e47; font-size: 2.2cqh; }
+
+/* Abstimmung und Ergebnis: zwei gleichwertige Bildkarten (gleiche Größe, gleiche neutrale Farben) */
+body.entdecker .ed-wahl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 1.6cqh; align-items: stretch; }
+body.entdecker .ed-wahl.ergebnis { grid-template-columns: minmax(0, 72cqh) auto; justify-content: center; }
+body.entdecker .ed-karte {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .8cqh; padding: 1.2cqh 1.4cqh 1.2cqh; min-width: 0;
+  background: #fff; border: .35cqh solid #9fb6b3; border-radius: 1.6cqh; box-shadow: 0 .4cqh 0 #c5d6d3; color: var(--ink); font: inherit; text-align: center;
+}
+body.entdecker .ed-karte .ed-bild { width: 100%; display: grid; place-items: center; }
+body.entdecker .ed-karte .ed-bild svg { display: block; height: 19cqh; width: auto; max-width: 100%; aspect-ratio: 640 / 200; border-radius: 1cqh; }
+body.entdecker .ed-kartentitel { font-size: 3.7cqh; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+body.entdecker .ed-titelzeile { display: flex; align-items: center; gap: 1.4cqh; }
+body.entdecker .ed-karte .buchstabe { flex: none; width: 5.6cqh; height: 5.6cqh; border-radius: 1cqh; display: grid; place-items: center; background: #205460; color: #fff; font: 500 3.6cqh Plex, monospace; }
+body.entdecker .ed-karte[aria-pressed='true'] { border-color: #137b79; outline: .55cqh solid #137b79; outline-offset: -.1cqh; }
+body.entdecker .ed-karte[aria-pressed='true'] .buchstabe { background: var(--gold); color: #1f434b; }
+body.entdecker .ed-karte .ed-haken { display: none; position: absolute; right: 1.6cqh; bottom: 1.2cqh; width: 5.6cqh; height: 5.6cqh; border-radius: 50%; place-items: center; background: var(--gold); color: #193e47; font-size: 4cqh; font-weight: 900; border: .3cqh solid #fff; box-shadow: 0 .3cqh .8cqh #0f3a3150; z-index: 1; }
+body.entdecker .ed-karte.beschluss .ed-haken { display: grid; }
+body.entdecker .ed-karte.gross .ed-bild svg { height: 21cqh; }
+
+/* Energiecheck: Bildleiste Quellen → Batterie → Stadt und vier Zustandskacheln mit Symbolen */
+body.entdecker .ed-energie { display: flex; justify-content: center; align-items: stretch; gap: 1.6cqh; }
+body.entdecker .ed-grafik { flex: 0 1 auto; min-width: 0; }
+body.entdecker .ed-grafik svg { display: block; height: 25cqh; width: auto; max-width: 100%; aspect-ratio: 1000 / 300; border-radius: 1.4cqh; border: .3cqh solid #9fb6b3; }
+body.entdecker .ed-grafik .ladung { transform-box: fill-box; transform-origin: 50% 100%; }
+body.entdecker .ed-grafik .ladung.s2 { animation: edLaden 5s ease-out forwards; }
+body.entdecker .ed-grafik .ladung.s3 { animation: edAbgabe 6s ease-in-out forwards; }
+body.entdecker .ed-grafik .ladung.s4 { animation: edAbgabe2 8s ease-in-out forwards; }
+@keyframes edLaden { from { transform: scaleY(.22); } to { transform: scaleY(.92); } }
+@keyframes edAbgabe { from { transform: scaleY(.92); } to { transform: scaleY(.58); } }
+@keyframes edAbgabe2 { from { transform: scaleY(.58); } to { transform: scaleY(.42); } }
+body.entdecker .ed-stufen { display: grid; grid-template-columns: repeat(2, 14cqh); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 1cqh; }
+body.entdecker .ed-stufe { position: relative; display: grid; place-items: center; padding: .6cqh; border-radius: 1.2cqh; border: .3cqh solid #b8d1ce; background: #fff; box-shadow: 0 .3cqh 0 #c5d6d3; }
+body.entdecker .ed-stufe .n { position: absolute; left: .7cqh; top: .7cqh; width: 3.2cqh; height: 3.2cqh; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #9fb6b3; font: 500 1.9cqh Plex, monospace; }
+body.entdecker .ed-stufe .ed-ikonen { display: flex; gap: .3cqh; }
+body.entdecker .ed-stufe .ed-ikonen svg { width: 5.4cqh; height: 5.4cqh; display: block; }
+body.entdecker .ed-stufe[aria-pressed='true'] { background: #fff3d6; border-color: var(--gold-dunkel); outline: .45cqh solid var(--gold); }
+body.entdecker .ed-stufe[aria-pressed='true'] .n { background: var(--gold); border-color: var(--gold-dunkel); }
+
+/* Calliope-Labor: Erkennen → Entscheiden → Leuchten */
+body.entdecker .labor-kopf h3 { font-size: 3.4cqh; }
+body.entdecker .labor-kopf .ed-ikon svg { width: 4.6cqh; height: 4.6cqh; }
+body.entdecker .labor-kopf .bau { font-size: 2.6cqh; }
+body.entdecker .ed-sicht { flex: none; display: flex; align-items: center; justify-content: center; gap: 1.4cqh; padding: .7cqh; border-radius: 1.2cqh; background: #eef6f5; border: 1px solid #c4d6d3; }
+body.entdecker .ed-sicht .ed-ikon svg { width: 8cqh; height: 8cqh; }
+body.entdecker .ed-sicht b { font-size: 3.4cqh; }
+body.entdecker .ed-slot { gap: .8cqh; font-size: 3cqh; padding-left: .8cqh; }
+body.entdecker .ed-slot .ed-ikon svg { width: 4.2cqh; height: 4.2cqh; }
+body.entdecker .blk.aktion { display: inline-flex; align-items: center; gap: .8cqh; font-size: 3cqh; }
+body.entdecker .blk.aktion .ed-ikon svg { width: 4cqh; height: 4cqh; }
+body.entdecker .ed-labor .prog { flex: none; }      /* Punkte direkt unter der Regel, nicht am Kartenende */
+body.entdecker .ed-warten { flex: none; display: flex; align-items: center; gap: 1.2cqh; padding: .8cqh 1.1cqh; border-radius: 1cqh; background: #eef6f5; border: 1px solid #c4d6d3; }
+body.entdecker .ed-warten > .ed-ikon svg { width: 5.4cqh; height: 5.4cqh; }
+body.entdecker .ed-punkte { display: grid; grid-template-columns: repeat(var(--n, 10), 5.2cqh); gap: .8cqh; }
+body.entdecker .ed-punkte i { width: 5.2cqh; height: 5.2cqh; border-radius: 50%; display: grid; place-items: center; font: 800 2.2cqh DM, sans-serif; font-style: normal; color: #5d7270; background: #fff; border: .35cqh solid #9fb6b3; }
+body.entdecker .ed-punkte i.an { background: #2f8a5b; border-color: #1f6a43; color: #fff; }
+body.entdecker .ed-punkte.voll i { background: var(--gold); border-color: var(--gold-dunkel); color: #193e47; }
+body.entdecker .ed-steuerung .ed-test { min-height: 9.6cqh; font-size: 3.4cqh; }
+body.entdecker .ed-steuerung .ed-test .zeichen svg { width: 7cqh; height: 7cqh; display: block; }
+body.entdecker .ed-steuerung .ed-zurueck { flex: .35 1 0; font-size: 3.6cqh; }
+body.entdecker .ed-licht { display: flex; align-items: center; justify-content: center; gap: 1cqh; }
+body.entdecker .ed-licht .ed-ikon svg { width: 5.6cqh; height: 5.6cqh; }
+body.entdecker .ed-licht b { font-size: 3.8cqh; }

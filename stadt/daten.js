@@ -9,6 +9,8 @@
  * Aufträge vom 24.11.2026: Publikumsansicht ohne Bedienhinweise, Tastenkürzel und Regieanweisungen (die stehen nur in
  * „regie“, Taste I); Kurze Wege zeigt ungefähre Meter (vereinfachter Modellmaßstab: ein Feld = zehn Meter, METER_PRO_FELD).
  * Auftrag 01 vom 26.11.2026: Technik · 2/5 ist das Calliope-Labor (art 'labor', labor.js) statt der Stadtansicht.
+ * Freigabe Phase 2 vom 03.12.2026: Entdeckermodus (Klasse 1–2), Pilot nur Mission Technik. Die Angaben unter „entdecker“
+ * gelten nur in diesem Modus (Darstellung: entdecker.js); im Standard werden sie nicht gelesen.
  * Die Figur „Mika“ ist überholt und kommt nicht vor. Sätze der Zeitreisenden stehen hier nur als Regie-Stichwort;
  * auf der Leinwand stehen ein kurzer Titel (Leitfrage) und höchstens eine Unterzeile. Längeres steht im Regie-Bereich (Taste I).
  * Keine erfundenen Zahlen: Messwerte (Wege, bebaute Fläche) rechnet das Stadtmodell aus und kennzeichnet sie als Modellwerte.
@@ -81,6 +83,8 @@ export const BUCHSTABEN_FARBE = { A: '#e2846b', B: '#1f8a8a', C: '#e3a630' };
  *  export   – Minecraft-Welt aus den übernommenen Beschlüssen erstellen, prüfen, herunterladen, Anleitung
  * zeige: welcher Stand der Bauflächen dieses Schritts gezeigt wird – 'vorher' (grau), 'beschluss' (übernommen).
  * Bauflächen späterer Missionen bleiben immer im Ausgangszustand, bis ihre Mission erreicht ist. */
+// Entdeckermodus: die beiden Laternen-Varianten als kurze, gleichwertige Bildkarten
+const LATERNEN_KARTEN = { immer: ['A', 'Immer an'], sensor: ['B', 'Nur wenn dunkel'] };
 export const MISSIONEN = [
   {
     id: 'start', nr: 0, kurz: 'Graue Stadt', navi: 'Start', titel: 'Szene 0 – Die graue Zukunftsstadt', typ: 'Einstieg', bereiche: [],
@@ -151,6 +155,10 @@ export const MISSIONEN = [
         text: 'Unsere Laternen leuchten Tag und Nacht.',
         regie: ['Bühnendialog „Liebe Straßenlaternen, bitte nur leuchten, wenn es dunkel ist!“ – danach SMARTy T1.', 'Die Abstimmung kommt erst nach dem Experiment.'],
         smarty: [['T1 · Sprachbefehl', 'R']],
+        entdecker: {
+          titel: 'Wann brauchen wir Licht?', tagNacht: true, leuchtringe: true,
+          regie: ['Sonne / Mond schalten Tag und Nacht. Die Leuchtringe zeigen: Unsere Laternen brennen auch am Tag.'],
+        },
       },
       {
         // Calliope-Labor (Auftrag 01 vom 26.11.2026): ersetzt in dieser Szene die Stadtansicht. Vereinfachte Blockprogrammierung,
@@ -172,6 +180,13 @@ export const MISSIONEN = [
           'Programmier- und Verbesserungsfolie kommen aus der Präsentation (ohne Roboterbild).',
           'Keine Kopplung zwischen Calliope und Stadt: Hier zählt das Experiment.'],
         smarty: [['T2 · Programm verstanden', 'T'], ['T3 · Programmoptimierung', 'Z'], ['T4 · Experiment erfolgreich', 'U']],
+        entdecker: {
+          titel: 'Wir programmieren eine schlaue Laterne!',
+          regie: ['Drei Schritte: 1 Erkennen (Lichtsensor des Calliope) → 2 Entscheiden (Programm) → 3 Leuchten (Laterne).',
+            'Programm Baustein für Baustein: „＋ WENN“, „＋ dunkel“, „＋ DANN“, „＋ SONST“ (oder Enter). Danach sind Sonne, Wolke und Nacht frei.',
+            'Prozentwerte, Schwelle, Regler und „Sensor abdecken“ sind ausgeblendet – die Programmlogik ist dieselbe wie im Standard.',
+            '„＋ Zeitblock“ (oder Taste B) zeigt die verbesserte Regel „Erst wenn es länger dunkel bleibt“. Ein Punkt je Sekunde – gemeinsam mitzählen.'],
+        },
       },
       {
         art: 'wahl', kicker: 'Mission Technik · Abstimmung', titel: 'Wann sollen unsere 1.000 Laternen leuchten?', kamera: 'laternen', bereich: 'laternen', tagNacht: true,
@@ -181,6 +196,10 @@ export const MISSIONEN = [
           { v: 'sensor', b: 'B', titel: 'Nur bei Dunkelheit – automatisch', pro: 'Licht nur, wenn es gebraucht wird', contra: 'Braucht Sensor und Programm' },
         ],
         regie: ['Im Modell stehen die Laternen der Hauptstraße für alle 1.000. Mit „Tag / Nacht“ den Unterschied zeigen.', 'Nach dem Handzeichen „In Stadt übernehmen“.'],
+        entdecker: {
+          titel: 'Wann sollen unsere Laternen leuchten?', leuchtringe: true, karten: LATERNEN_KARTEN,
+          regie: ['Zwei gleichwertige Bildkarten (links Tag, rechts Nacht). Vor- und Nachteile mündlich erklären (unten).', 'Klick auf eine Karte = Vorschau in der Stadt; „In Stadt übernehmen“ wie im Standard.'],
+        },
       },
       {
         art: 'schalter', kicker: 'Mission Technik · Ergebnis', titel: 'Was bewirkt unsere Idee im Jahr 2050?', kamera: 'laternen', bereich: 'laternen', tagNacht: true,
@@ -189,6 +208,10 @@ export const MISSIONEN = [
         fussnote: 'Keine Energiezahlen im Modell.',
         regie: ['Erst Tag zeigen, dann „Nacht“.', 'Gespart wird nur, solange es hell ist und die Lampen sonst brennen würden.', 'Minecraft von Hand: LATERNEN SENSOR, dann ZEIT NACHT.', 'Danach: kurzer Energiecheck (Weiter).'],
         smarty: [['T5 · Mission abgeschlossen', 'I']],
+        entdecker: {
+          titel: 'So leuchten unsere Laternen', leuchtringe: true, karten: LATERNEN_KARTEN,
+          regie: ['Zeigt die Wahl der Kinder in der Stadt (✓ = übernommen). Mit Sonne / Mond Tag und Nacht vergleichen.'],
+        },
       },
       {
         // Kurzer Unterabschnitt, KEINE Mission und KEINE Abstimmung: vier Zustände nacheinander mit „Weiter“ (auch → / Leertaste).
@@ -209,6 +232,11 @@ export const MISSIONEN = [
           'Z2: „Gut! Dann können wir unsere Zukunftsstadt weiterbauen.“ – Weiter führt zur Mission Mobilität.',
           'Bewusst vereinfacht: Die Dunkelheit ist ein Bühneneffekt; nicht alle Geräte reagieren bei einem Stromausfall gleich. Keine Zahlen.'],
         smarty: [['T6 · Verkehrsproblem (Übergang zur Mobilität, nach dem Energiecheck)', 'O']],
+        entdecker: {
+          stufen: [{ titel: 'Was ist passiert?' }, { titel: 'Sonne und Wind' }, { titel: 'Es wird Abend' }, { titel: 'Die Stadt leuchtet!' }],
+          regie: ['Bildleiste: 1 Strom weg · 2 Sonne und Wind versorgen die Stadt und laden die Batterie · 3 Abend: Die Batterie gibt gespeicherte Energie ab, Wind und Stromnetz helfen · 4 Die Stadt leuchtet.',
+            'Die Batterie erzeugt keinen Strom – sie gibt nur ab, was sie vorher aufgenommen hat. Keine Zahlen.'],
+        },
       },
     ],
   },
